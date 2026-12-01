@@ -43,7 +43,7 @@ import {
   Radio,
   ArrowLeft,
 } from "lucide-react";
-import ReactMarkdown from "react-markdown";
+import { AcademicMarkdown } from "./AcademicMarkdown";
 import { useAuth } from "@/lib/AuthContext";
 
 export interface ProfessorStudioProps {
@@ -1590,31 +1590,8 @@ export const ProfessorLectureStudio: React.FC<ProfessorStudioProps> = ({
 
               {/* Rendered Deep Professor Masterclass */}
               {!isLoadingLecture && lectureMarkdown && (
-                <div className="prose prose-invert max-w-none text-xs sm:text-sm text-slate-200 leading-relaxed space-y-4">
-                  <ReactMarkdown
-                    components={{
-                      pre: ({ node, ...props }) => (
-                        <pre
-                          {...props}
-                          className="rounded-xl border border-slate-700 bg-black/80 p-4 text-[11px] sm:text-xs font-mono text-emerald-400 overflow-x-auto shadow-xl"
-                        />
-                      ),
-                      code: ({ node, ...props }) => (
-                        <code
-                          {...props}
-                          className="rounded bg-slate-800/80 px-1.5 py-0.5 text-indigo-300 font-mono text-xs"
-                        />
-                      ),
-                      h1: ({ node, ...props }) => (
-                        <h1 {...props} className="text-xl sm:text-2xl font-black text-white tracking-tight border-b border-slate-800 pb-2 mt-4" />
-                      ),
-                      h2: ({ node, ...props }) => (
-                        <h2 {...props} className="text-base sm:text-lg font-bold text-indigo-300 tracking-tight mt-6" />
-                      ),
-                    }}
-                  >
-                    {lectureMarkdown}
-                  </ReactMarkdown>
+                <div className="max-w-none text-xs sm:text-sm text-slate-200 leading-relaxed space-y-4">
+                  <AcademicMarkdown content={lectureMarkdown} variant="dark" />
 
                   {/* Interactive Office Hours Section */}
                   <div className="mt-10 pt-6 border-t border-slate-800 space-y-4">
@@ -1633,7 +1610,7 @@ export const ProfessorLectureStudio: React.FC<ProfessorStudioProps> = ({
                           <span>{item.question}</span>
                         </div>
                         <div className="text-xs text-slate-300 leading-relaxed border-l-2 border-indigo-400 pl-3">
-                          <ReactMarkdown>{item.answer}</ReactMarkdown>
+                          <AcademicMarkdown content={item.answer} variant="dark" />
                         </div>
                       </div>
                     ))}

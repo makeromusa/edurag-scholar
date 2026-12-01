@@ -977,6 +977,7 @@ For every calculation question, the 'model_answer' MUST show ALL working line-by
         "- Follow authentic University marks distribution: sub-questions MUST have realistic varying marks (such as 3, 4, 5, 6, 7, 8 marks).\n"
         "- Question ONE (Compulsory) total must equal EXACTLY 30 Marks (across 4 or 5 sub-questions).\n"
         "- Questions TWO, THREE, and FOUR total must equal EXACTLY 20 Marks each (across 2 or 3 sub-questions).\n"
+        "- Format ALL mathematical formulas, equations, and calculations in clean KaTeX-compatible LaTeX: wrap display formulas in '$$ ... $$' on their own lines and inline math/variables in '$ ... $'. Never output raw unwrapped LaTeX or wrap formulas in backticks.\n"
         f"{calc_instruction}"
         "Strict rule: You MUST output pure JSON only (no markdown code blocks, no backticks, no commentary)."
     )
@@ -1509,7 +1510,7 @@ async def analyze_past_paper_trends(request: Request, payload: PastPaperAnalyzeR
 STRICT GROUNDING & ZERO-HALLUCINATION DIRECTIVE:
 1. Base all topic frequencies, exam predictions, and revision checklists STRICTLY on the actual syllabus and past examination excerpts provided below for [{payload.unit_code}].
 2. NEVER mention or mix topics from other unrelated university courses. Focus 100% on {unit_name}.
-3. {"Use rigorous mathematical notation. Format all formulas in LaTeX: display math wrapped in '$$ ... $$' and inline variables in '$ ... $'." if is_math else "Use clear technical formatting and provide Mermaid diagrams ('```mermaid ... ```') where applicable."}
+3. Format ALL mathematical formulas, hardware equations, and performance laws in clean KaTeX-compatible LaTeX: wrap display formulas in '$$ ... $$' on their own lines and inline variables in '$ ... $'. NEVER output raw unwrapped LaTeX or wrap formulas in backticks. {"Use rigorous mathematical notation and full derivations." if is_math else "Provide Mermaid diagrams ('```mermaid ... ```') where applicable."}
 """
 
     user_p = f"""Analyze examination trends and recurring themes for [{payload.unit_code}: {unit_name}].

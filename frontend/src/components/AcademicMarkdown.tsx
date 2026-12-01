@@ -11,44 +11,68 @@ import { normalizeMathAndMarkdown } from "@/lib/mathFormatter";
 interface AcademicMarkdownProps {
   content: string;
   className?: string;
+  variant?: "light" | "dark";
 }
 
 export const AcademicMarkdown: React.FC<AcademicMarkdownProps> = ({
   content,
   className = "",
+  variant = "light",
 }) => {
   const normalized = normalizeMathAndMarkdown(content);
+  const isDark = variant === "dark";
 
   const components = {
     h1: ({ children, ...props }: any) => (
       <h1
-        className="text-base sm:text-lg font-black text-[#1a2c4e] border-b border-blue-200 pb-1.5 mt-5 mb-2.5 flex items-center gap-2 tracking-tight"
+        className={`text-base sm:text-lg font-black border-b pb-1.5 mt-5 mb-2.5 flex items-center gap-2 tracking-tight ${
+          isDark ? "text-white border-slate-700/80" : "text-[#1a2c4e] border-blue-200"
+        }`}
         {...props}
       >
-        <span className="h-2 w-2 rounded-full bg-blue-600 inline-block shrink-0 shadow-xs shadow-blue-500/50" />
+        <span
+          className={`h-2 w-2 rounded-full inline-block shrink-0 shadow-xs ${
+            isDark ? "bg-blue-400 shadow-blue-400/50" : "bg-blue-600 shadow-blue-500/50"
+          }`}
+        />
         <span>{children}</span>
       </h1>
     ),
     h2: ({ children, ...props }: any) => (
       <h2
-        className="text-sm sm:text-base font-extrabold text-blue-700 mt-4 mb-2 flex items-center gap-1.5 tracking-tight"
+        className={`text-sm sm:text-base font-extrabold mt-4 mb-2 flex items-center gap-1.5 tracking-tight ${
+          isDark ? "text-blue-300" : "text-blue-700"
+        }`}
         {...props}
       >
-        <span className="text-blue-600 text-xs font-mono font-bold">▸</span>
+        <span className={`text-xs font-mono font-bold ${isDark ? "text-blue-400" : "text-blue-600"}`}>
+          ▸
+        </span>
         <span>{children}</span>
       </h2>
     ),
     h3: ({ children, ...props }: any) => (
       <h3
-        className="text-xs sm:text-sm font-bold text-slate-700 mt-3.5 mb-1.5 flex items-center gap-1.5"
+        className={`text-xs sm:text-sm font-bold mt-3.5 mb-1.5 flex items-center gap-1.5 ${
+          isDark ? "text-slate-200" : "text-slate-700"
+        }`}
         {...props}
       >
-        <span className="h-1.5 w-1.5 rounded-xs bg-slate-400 inline-block shrink-0" />
+        <span
+          className={`h-1.5 w-1.5 rounded-xs inline-block shrink-0 ${
+            isDark ? "bg-indigo-400" : "bg-slate-400"
+          }`}
+        />
         <span>{children}</span>
       </h3>
     ),
     h4: ({ children, ...props }: any) => (
-      <h4 className="text-xs sm:text-sm font-bold text-emerald-600 mt-3 mb-1" {...props}>
+      <h4
+        className={`text-xs sm:text-sm font-bold mt-3 mb-1 ${
+          isDark ? "text-emerald-300" : "text-emerald-600"
+        }`}
+        {...props}
+      >
         {children}
       </h4>
     ),
@@ -58,17 +82,27 @@ export const AcademicMarkdown: React.FC<AcademicMarkdownProps> = ({
       </p>
     ),
     strong: ({ children, ...props }: any) => (
-      <strong className="font-bold text-[#1a2c4e]" {...props}>
+      <strong className={`font-bold ${isDark ? "text-white" : "text-[#1a2c4e]"}`} {...props}>
         {children}
       </strong>
     ),
     ul: ({ children, ...props }: any) => (
-      <ul className="my-2.5 space-y-1.5 pl-4 list-disc text-xs sm:text-sm text-inherit marker:text-blue-600" {...props}>
+      <ul
+        className={`my-2.5 space-y-1.5 pl-4 list-disc text-xs sm:text-sm text-inherit ${
+          isDark ? "marker:text-blue-400" : "marker:text-blue-600"
+        }`}
+        {...props}
+      >
         {children}
       </ul>
     ),
     ol: ({ children, ...props }: any) => (
-      <ol className="my-2.5 space-y-1.5 pl-4 list-decimal text-xs sm:text-sm text-inherit marker:text-blue-600 font-medium" {...props}>
+      <ol
+        className={`my-2.5 space-y-1.5 pl-4 list-decimal text-xs sm:text-sm text-inherit font-medium ${
+          isDark ? "marker:text-blue-400" : "marker:text-blue-600"
+        }`}
+        {...props}
+      >
         {children}
       </ol>
     ),
@@ -78,7 +112,11 @@ export const AcademicMarkdown: React.FC<AcademicMarkdownProps> = ({
       </li>
     ),
     table: ({ children, ...props }: any) => (
-      <div className="my-3.5 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+      <div
+        className={`my-3.5 overflow-x-auto rounded-xl border shadow-xs ${
+          isDark ? "border-slate-700 bg-slate-900/70" : "border-slate-200 bg-white"
+        }`}
+      >
         <table className="w-full text-left text-xs sm:text-sm border-collapse" {...props}>
           {children}
         </table>
@@ -86,25 +124,43 @@ export const AcademicMarkdown: React.FC<AcademicMarkdownProps> = ({
     ),
     thead: ({ children, ...props }: any) => (
       <thead
-        className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 uppercase tracking-wider text-[11px]"
+        className={`font-bold border-b uppercase tracking-wider text-[11px] ${
+          isDark
+            ? "bg-slate-800/90 text-slate-200 border-slate-700"
+            : "bg-slate-50 text-slate-700 border-slate-200"
+        }`}
         {...props}
       >
         {children}
       </thead>
     ),
     th: ({ children, ...props }: any) => (
-      <th className="px-3.5 py-2.5 font-bold text-slate-700 border-b border-slate-200" {...props}>
+      <th
+        className={`px-3.5 py-2.5 font-bold border-b ${
+          isDark ? "text-slate-200 border-slate-700" : "text-slate-700 border-slate-200"
+        }`}
+        {...props}
+      >
         {children}
       </th>
     ),
     td: ({ children, ...props }: any) => (
-      <td className="px-3.5 py-2.5 border-b border-slate-100 text-slate-700 text-xs sm:text-sm" {...props}>
+      <td
+        className={`px-3.5 py-2.5 border-b text-xs sm:text-sm ${
+          isDark ? "border-slate-800 text-slate-300" : "border-slate-100 text-slate-700"
+        }`}
+        {...props}
+      >
         {children}
       </td>
     ),
     blockquote: ({ children, ...props }: any) => (
       <blockquote
-        className="border-l-4 border-blue-500 bg-blue-50 px-3.5 py-2.5 rounded-r-xl my-3 text-xs sm:text-sm italic text-blue-900 shadow-2xs"
+        className={`border-l-4 px-3.5 py-2.5 rounded-r-xl my-3 text-xs sm:text-sm italic shadow-2xs ${
+          isDark
+            ? "border-blue-400 bg-blue-950/40 text-blue-200"
+            : "border-blue-500 bg-blue-50 text-blue-900"
+        }`}
         {...props}
       >
         {children}
@@ -138,7 +194,14 @@ export const AcademicMarkdown: React.FC<AcademicMarkdownProps> = ({
           </pre>
         </div>
       ) : (
-        <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] sm:text-xs font-mono text-blue-700 border border-slate-200" {...props}>
+        <code
+          className={`rounded px-1.5 py-0.5 text-[11px] sm:text-xs font-mono border ${
+            isDark
+              ? "bg-slate-800/90 text-indigo-300 border-slate-700"
+              : "bg-slate-100 text-blue-700 border-slate-200"
+          }`}
+          {...props}
+        >
           {children}
         </code>
       );
@@ -148,7 +211,11 @@ export const AcademicMarkdown: React.FC<AcademicMarkdownProps> = ({
       if (className?.includes("math-display") || className?.includes("katex-display")) {
         return (
           <div
-            className="my-3 overflow-x-auto py-3 px-4 rounded-xl bg-white border border-blue-200 text-[#1a2c4e] shadow-xs text-center"
+            className={`my-3 overflow-x-auto py-3 px-4 rounded-xl border shadow-xs text-center ${
+              isDark
+                ? "bg-slate-900/90 border-blue-500/30 text-slate-100"
+                : "bg-white border-blue-200 text-[#1a2c4e]"
+            }`}
             {...props}
           >
             {children}
@@ -163,10 +230,10 @@ export const AcademicMarkdown: React.FC<AcademicMarkdownProps> = ({
   };
 
   return (
-    <div className={`prose max-w-none text-xs sm:text-sm text-inherit ${className}`}>
+    <div className={`prose ${isDark ? "prose-invert" : ""} max-w-none text-xs sm:text-sm text-inherit ${className}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
-        rehypePlugins={[rehypeKatex]}
+        rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}
         components={components}
       >
         {normalized}

@@ -18,6 +18,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { Unit } from "./Sidebar";
+import { AcademicMarkdown } from "./AcademicMarkdown";
 
 interface RevisionQAModalProps {
   units: Unit[];
@@ -321,8 +322,8 @@ export const RevisionQAModal: React.FC<RevisionQAModalProps> = ({
                       <CheckCircle2 className="h-4 w-4" />
                       <span>Expected Lecturer Model Answer (Syllabus-Aligned):</span>
                     </div>
-                    <div className="text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-wrap">
-                      {qaResult.model_answer}
+                    <div className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                      <AcademicMarkdown content={qaResult.model_answer} variant="dark" />
                     </div>
                   </div>
 
@@ -338,7 +339,9 @@ export const RevisionQAModal: React.FC<RevisionQAModalProps> = ({
                             key={idx}
                             className="flex items-center justify-between rounded-lg border border-slate-800/80 bg-slate-900/80 p-2 text-xs"
                           >
-                            <span className="text-slate-300">{r.criterion}</span>
+                            <div className="text-slate-300 flex-1">
+                              <AcademicMarkdown content={r.criterion} variant="dark" />
+                            </div>
                             <span className="rounded bg-emerald-950 px-2 py-0.5 text-[10px] font-bold text-emerald-300 border border-emerald-800/40 shrink-0 ml-3">
                               {r.marks}
                             </span>
@@ -355,9 +358,9 @@ export const RevisionQAModal: React.FC<RevisionQAModalProps> = ({
                         <AlertTriangle className="h-4 w-4" />
                         <span>Lecturer Traps & Student Mistakes to Avoid:</span>
                       </div>
-                      <p className="text-xs text-amber-200/90 leading-relaxed">
-                        {qaResult.common_pitfalls}
-                      </p>
+                      <div className="text-xs text-amber-200/90 leading-relaxed">
+                        <AcademicMarkdown content={qaResult.common_pitfalls} variant="dark" />
+                      </div>
                     </div>
                   )}
 
