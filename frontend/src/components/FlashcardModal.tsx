@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { X, Sparkles, Brain, RotateCcw, CheckCircle, AlertTriangle, ArrowRight, Layers, ArrowLeft } from "lucide-react";
-import ReactMarkdown from "react-markdown";
+import { AcademicMarkdown } from "./AcademicMarkdown";
 
 interface Flashcard {
   _id: string;
@@ -178,18 +178,22 @@ export const FlashcardModal: React.FC<FlashcardModalProps> = ({
                   <div className="mt-4 text-sm font-medium leading-relaxed text-slate-100">
                     {isFlipped ? (
                       <div className="space-y-3">
-                        <div className="text-slate-200">{currentCard.answer}</div>
+                        <div className="text-slate-200">
+                          <AcademicMarkdown content={currentCard.answer} variant="dark" />
+                        </div>
                         {currentCard.exam_trap && (
                           <div className="rounded-lg border border-rose-500/30 bg-rose-950/20 p-2.5 text-xs text-rose-300">
                             <span className="font-bold flex items-center gap-1">
                               <AlertTriangle className="h-3.5 w-3.5" /> Examiner's Trap:
                             </span>
-                            <span className="mt-0.5 block">{currentCard.exam_trap}</span>
+                            <div className="mt-0.5 block">
+                              <AcademicMarkdown content={currentCard.exam_trap} variant="dark" />
+                            </div>
                           </div>
                         )}
                       </div>
                     ) : (
-                      currentCard.question
+                      <AcademicMarkdown content={currentCard.question} variant="dark" />
                     )}
                   </div>
                 </div>

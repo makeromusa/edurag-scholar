@@ -258,6 +258,7 @@ ABSOLUTE PEDAGOGICAL DIRECTIVE:
 4. Explain WHAT THE SLIDE LEFT UNSAID: Address the hidden assumptions, edge cases, and why naive implementations break.
 5. Provide concrete, working code (C, C++, Python, or Assembly) and ASCII architectural memory maps.
 6. Detail the exact university exam question {lecturer_name} asks from this specific concept.
+7. MATHEMATICAL FORMATTING: Format ALL formulas, equations, and hardware calculations in clean KaTeX-compatible LaTeX: wrap standalone display formulas in '$$ ... $$' on their own lines and inline variables/expressions in '$ ... $'. NEVER output raw unwrapped LaTeX commands or wrap math formulas in backticks.
 
 OUTPUT STRUCTURE:
 # 🎓 Technical Deep Dive: Slide {start_page} — [Topic Title]
@@ -294,6 +295,7 @@ ABSOLUTE PEDAGOGICAL DIRECTIVE:
 4. Provide concrete, compilable code (C, C++, Python, or Assembly) illustrating the core mechanics across this batch.
 5. Provide ASCII architectural diagrams, memory maps, or process state transition flows in code blocks (```text).
 6. University Exam Masterclass: Provide the exact Section B derivation, multi-step calculation, or tricky edge case {lecturer_name} tests from this cluster of slides, complete with step-by-step working and marking scheme pitfalls.
+7. MATHEMATICAL FORMATTING: Format ALL formulas, equations, and hardware calculations in clean KaTeX-compatible LaTeX: wrap standalone display formulas in '$$ ... $$' on their own lines and inline variables/expressions in '$ ... $'. NEVER output raw unwrapped LaTeX commands or wrap math formulas in backticks.
 
 Deliver a rigorous, illuminating, graduate-level academic lecture that transforms the student into a master of this topic.
 

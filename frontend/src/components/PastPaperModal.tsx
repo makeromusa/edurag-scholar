@@ -226,7 +226,7 @@ export const PastPaperModal: React.FC<PastPaperModalProps> = ({
 
               {result && (
                 <div className="mt-4 rounded-2xl border border-slate-800 bg-[#090d16] p-6 shadow-inner">
-                  <AcademicMarkdown content={result} />
+                  <AcademicMarkdown content={result} variant="dark" />
                 </div>
               )}
             </div>
@@ -256,7 +256,7 @@ export const PastPaperModal: React.FC<PastPaperModalProps> = ({
 
               {result && (
                 <div className="mt-4 rounded-2xl border border-slate-800 bg-[#090d16] p-6 shadow-inner">
-                  <AcademicMarkdown content={result} />
+                  <AcademicMarkdown content={result} variant="dark" />
                 </div>
               )}
             </div>
@@ -288,7 +288,7 @@ export const PastPaperModal: React.FC<PastPaperModalProps> = ({
                       <span className="text-[10px] text-slate-500 font-mono">Exam Ref: {mockExamId?.slice(0, 12)}</span>
                     </div>
                     <div className="max-h-72 overflow-y-auto">
-                      <AcademicMarkdown content={mockPaper} />
+                      <AcademicMarkdown content={mockPaper} variant="dark" />
                     </div>
                   </div>
 
@@ -321,7 +321,7 @@ export const PastPaperModal: React.FC<PastPaperModalProps> = ({
                       <h4 className="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-3">
                         Official Lecturer Evaluation & Score Breakdown:
                       </h4>
-                      <AcademicMarkdown content={evaluationResult} />
+                      <AcademicMarkdown content={evaluationResult} variant="dark" />
                     </div>
                   )}
                 </div>

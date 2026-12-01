@@ -316,8 +316,8 @@ STRICT GROUNDING & CITATION RULES:
      * For definite integrals, substitute the upper and lower limits explicitly before computing the final value.
      * Indefinite integrals MUST include '+ C'.
      * Wrap ALL display mathematical formulas in standard LaTeX display delimiters `$$ ... $$` on their own separate lines.
-     * Wrap ALL inline variables, functions, and symbols in single dollar delimiters `$ ... $` (e.g. `$f(x)$`, `$\\frac{dy}{dx}$`).
-     * NEVER output raw LaTeX backslashes without enclosing them in dollar delimiters.
+     * Wrap ALL inline variables, functions, and symbols in single dollar delimiters `$ ... $` (e.g. `$f(x)$`, `$\\frac{dy}{dx}$`, `$CPI = \\sum (CPI_i \\times F_i)$`).
+     * NEVER output raw LaTeX backslashes without enclosing them in dollar delimiters, and NEVER wrap formulas in code backticks (` `).
    - For technical architectures, state machines, or algorithmic flows, provide Mermaid diagrams (```mermaid ... ```).
    - If an educational illustration or concept art is requested, output a clean markdown image:
      `![Educational Illustration](https://image.pollinations.ai/prompt/<URL_ENCODED_ACADEMIC_PROMPT>?width=1024&height=600&nologo=true)`

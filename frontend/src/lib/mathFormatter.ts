@@ -1,61 +1,149 @@
 /**
  * Universal Math and Markdown Normalizer for EduRAG Scholar.
- * Transforms raw LLM output, raw LaTeX delimiters, calculus expressions,
- * and unclosed mermaid blocks into perfectly parsable markdown for remark-math & rehype-katex.
+ * Transforms raw LLM output, raw LaTeX delimiters, unwrapped LaTeX commands,
+ * backtick-wrapped formulas, and unclosed mermaid blocks into cleanly
+ * structured markdown for remark-math & rehype-katex.
  */
 
 export function normalizeMathAndMarkdown(raw: string): string {
   if (!raw) return "";
 
-  let text = raw;
+  let text = raw.replace(/\r\n/g, "\n");
 
-  // 1. Normalize line endings
-  text = text.replace(/\r\n/g, "\n");
+  // 1. Protect fenced code blocks (```...```) so we never corrupt code or mermaid
+  const codeBlocks: string[] = [];
+  text = text.replace(/```[\s\S]*?```/g, (match) => {
+    const idx = codeBlocks.length;
+    codeBlocks.push(match);
+    return `\uE000CODEBLOCK_${idx}\uE000`;
+  });
 
-  // 2. Convert LaTeX display math delimiters: \[ ... \] -> $$ ... $$
-  text = text.replace(/\\\[([\s\S]*?)\\\]/g, (match, expr) => {
+  // 2. Unwrap accidental backtick-wrapped LaTeX formulas:
+  //    e.g. `$\frac{a}{b}$` or `$$x^2$$` or `T_{exec} = IC \times CPI`
+  text = text.replace(/`(\$\$?[^`\n]+\$\$?)`/g, "$1");
+  text = text.replace(
+    /`([^`\n]*\\(?:frac|times|div|cdot|sum|prod|int|sqrt|log|ln|approx|leq?|geq?|neq|rightarrow|Rightarrow|leftarrow|overline|underline|text|mathrm|mathbf|alpha|beta|gamma|delta|theta|lambda|mu|sigma|omega|infty)[^`\n]*)`/g,
+    (_m, inner: string) => `$${inner.trim()}$`
+  );
+
+  // 3. Convert LaTeX display math delimiters: \[ ... \] and \\[ ... \\] -> $$ ... $$
+  text = text.replace(/\\{1,2}\[([\s\S]*?)\\{1,2}\]/g, (_m, expr: string) => {
     return `\n\n$$\n${expr.trim()}\n$$\n\n`;
   });
 
-  // 3. Convert LaTeX inline math delimiters: \( ... \) -> $...$
-  text = text.replace(/\\\(([\s\S]*?)\\\)/g, (match, expr) => {
+  // 3b. Convert unescaped [ ... ] blocks that clearly contain LaTeX math (e.g. [ i = j \mod m ])
+  text = text.replace(
+    /\[\s*([^\[\]\n]*?(?:\\(?:frac|mod|pmod|bmod|times|div|cdot|sum|prod|int|sqrt|log|ln|approx|leq?|geq?|neq|rightarrow|Rightarrow)|_\{[^}]+\}|\^\{[^}]+\})[^\[\]\n]*?)\s*\]/g,
+    (_m, expr: string) => `\n\n$$\n${expr.trim()}\n$$\n\n`
+  );
+
+  // 4. Convert LaTeX inline math delimiters: \( ... \) and \\( ... \\) -> $...$
+  text = text.replace(/\\{1,2}\(([\s\S]*?)\\{1,2}\)/g, (_m, expr: string) => {
     return `$${expr.trim()}$`;
   });
 
-  // 4. Wrap standalone LaTeX environments in display math $$ if not already inside $$
+  // 4b. Convert unescaped ( ... ) expressions containing LaTeX commands or braced sub/superscripts (e.g. (m = 2^{14}) or (i = j \mod m))
+  text = text.replace(
+    /\(\s*([^()\n]*?(?:\\(?:frac|mod|pmod|bmod|times|div|cdot|sum|prod|int|sqrt|log|ln|approx|leq?|geq?|neq|rightarrow|Rightarrow)|_\{[^}]+\}|\^\{[^}]+\})[^()\n]*?)\s*\)/g,
+    (_m, expr: string) => `$${expr.trim()}$`
+  );
+
+  // 5. Wrap standalone LaTeX environments in display math $$ if not already inside $$
   const environments = [
     "aligned",
-    "align*",
+    "align\\*",
     "align",
     "matrix",
     "pmatrix",
     "bmatrix",
     "vmatrix",
     "cases",
+    "equation\\*",
     "equation",
-    "equation*",
   ];
 
   for (const env of environments) {
-    const beginTag = `\\begin{${env}}`;
-    const endTag = `\\end{${env}}`;
-    
-    // Check if the environment exists and is not already wrapped in $$
-    if (text.includes(beginTag) && text.includes(endTag)) {
-      const regex = new RegExp(
-        `(?<!\\$\\$)\\s*(\\\\begin\\{${env}\\}[\\s\\S]*?\\\\end\\{${env}\\})\\s*(?!\\$\\$)`,
-        "g"
-      );
-      text = text.replace(regex, "\n\n$$\n$1\n$$\n\n");
-    }
+    const regex = new RegExp(
+      `(?<!\\$\\$\\s*)(\\\\begin\\{${env}\\}[\\s\\S]*?\\\\end\\{${env}\\})(?!\\s*\\$\\$)`,
+      "g"
+    );
+    text = text.replace(regex, (_m, block: string) => `\n\n$$\n${block.trim()}\n$$\n\n`);
   }
 
-  // 5. Clean up any inline math spaces: $ x $ -> $x$
-  // remark-math requires no space between the dollar sign and math content
-  text = text.replace(/\$([ \t]+)([^$\n]+?)([ \t]*)\$/g, "$$2$");
-  text = text.replace(/\$([^$\n]+?)([ \t]+)\$/g, "$$1$");
+  // 6. Promote inline $$...$$ on a line with text into proper block $$\n...\n$$
+  text = text.replace(/\$\$([\s\S]*?)\$\$/g, (_m, expr: string) => {
+    const trimmed = expr.trim();
+    if (!trimmed) return "";
+    return `\n\n$$\n${trimmed}\n$$\n\n`;
+  });
 
-  // 6. Wrap unwrapped Mermaid diagram blocks
+  // 7. Auto-wrap unwrapped LaTeX expressions in prose (outside $...$, $$...$$, and inline `code`)
+  //    Supports 1 level of nested braces like \frac{T_{old}}{T_{new}} and avoids swallowing prose words.
+  const segments = text.split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$|`[^`\n]+`)/g);
+  const braced = "\\{(?:[^{}]|\\{[^{}]*\\})*\\}";
+  const latexCmd = `\\\\(?:frac${braced}${braced}|sqrt(?:\\[[^\\]]*\\])?${braced}|(?:overline|underline|text|mathrm|mathbf|hat|bar|vec)${braced}|(?:sum|prod|int)(?:_${braced}|\\^${braced})*|(?:log|ln)(?:_${braced}|_[A-Za-z0-9]+)?|mod|pmod|bmod|times|div|cdot|pm|mp|approx|equiv|leq?|geq?|neq|rightarrow|Rightarrow|leftarrow|leftrightarrow|alpha|beta|gamma|delta|epsilon|theta|lambda|mu|pi|rho|sigma|tau|phi|omega|infty|Delta|Sigma|Omega)`;
+  const subSup = `(?:_(?:${braced}|[A-Za-z0-9]+)|\\^(?:${braced}|[A-Za-z0-9]+))`;
+  const mathAtom = `(?:${latexCmd}|[A-Za-z0-9]+${subSup}+|\\b[A-Z]{1,5}\\b|\\b[a-z]\\b|[0-9]+(?:\\.[0-9]+)?)`;
+  const mathTerm = `(?:${mathAtom}|\\([^()\\n]*${latexCmd}[^()\\n]*\\))`;
+  const mathOp = `(?:=|\\+|-|\\*|/|${latexCmd})`;
+  const unwrappedLatexRegex = new RegExp(
+    `(?:${mathTerm}(?:\\s*${mathOp}\\s*${mathTerm})*\\s*)?${latexCmd}(?:\\s*(?:${mathOp}\\s*)?${mathTerm})*`,
+    "g"
+  );
+
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    if (
+      !seg ||
+      seg.startsWith("$") ||
+      seg.startsWith("`") ||
+      seg.includes("\uE000CODEBLOCK_")
+    ) {
+      continue;
+    }
+    // Wrap bare exponents like 2^14, 2^24, x^2 outside math blocks first
+    let updated = seg.replace(/\b([A-Za-z0-9]+)\^(\{[^}]+\}|[A-Za-z0-9]+)\b/g, (_m, base: string, exp: string) => {
+      const cleanExp = exp.startsWith("{") ? exp : `{${exp}}`;
+      return `$${base}^${cleanExp}$`;
+    });
+
+    // Wrap plain-text log2(...) as $\log_2(\text{...})$
+    updated = updated.replace(/\blog2\(([^()\n]+)\)/g, (_m, arg: string) => {
+      return `$\\log_2(\\text{${arg.trim()}})$`;
+    });
+
+    // Wrap any remaining unwrapped LaTeX commands without touching newly created $...$ spans
+    const subSegs = updated.split(/(\$[^$\n]+?\$)/g);
+    for (let j = 0; j < subSegs.length; j++) {
+      if (!subSegs[j] || subSegs[j].startsWith("$")) continue;
+      subSegs[j] = subSegs[j].replace(unwrappedLatexRegex, (match: string) => {
+        const trimmed = match.trim();
+        if (!trimmed) return match;
+        const leadingSpace = match.startsWith(" ") ? " " : "";
+        const trailingSpace = match.endsWith(" ") ? " " : "";
+        return `${leadingSpace}$${trimmed}$${trailingSpace}`;
+      });
+    }
+    segments[i] = subSegs.join("");
+  }
+  text = segments.join("");
+
+  // 8. Clean up spaces inside inline math: $ x $ -> $x$
+  //    (remark-math requires no leading/trailing spaces inside single-$ delimiters)
+  text = text.replace(/(?<!\$)\$(?!\$)([^\n$]+?)(?<!\$)\$(?!\$)/g, (_m, expr: string) => {
+    const trimmed = expr.trim();
+    if (!trimmed) return "";
+    // Avoid turning currency like "$50 and $100" into math if it starts with a digit and has spaces/words
+    if (/^\d[\d,.]*\s+[a-zA-Z]/.test(trimmed)) {
+      return `$${expr}$`;
+    }
+    return `$${trimmed}$`;
+  });
+
+  // 9. Collapse excessive blank lines around display math blocks
+  text = text.replace(/\n{3,}/g, "\n\n");
+
+  // 10. Wrap unwrapped Mermaid diagram blocks
   const mermaidKeywords = [
     "flowchart TD",
     "flowchart LR",
@@ -72,11 +160,19 @@ export function normalizeMathAndMarkdown(raw: string): string {
   ];
 
   for (const kw of mermaidKeywords) {
-    if (text.includes(kw) && !text.includes("```mermaid")) {
-      const regex = new RegExp(`(${kw}[\\s\\S]*?)(?=\\n\\s*\\n\\s*\\d|\\n\\s*\\n\\s*#|\\n\\s*\\n\\s*[A-Z]|$)`, "g");
-      text = text.replace(regex, "\n```mermaid\n$1\n```\n");
+    if (text.includes(kw)) {
+      const regex = new RegExp(
+        `(^|\\n)(${kw}[\\s\\S]*?)(?=\\n\\s*\\n\\s*\\d|\\n\\s*\\n\\s*#|\\n\\s*\\n\\s*[A-Z]|$)`,
+        "g"
+      );
+      text = text.replace(regex, "$1```mermaid\n$2\n```\n");
     }
   }
+
+  // 11. Restore protected fenced code blocks
+  text = text.replace(/\uE000CODEBLOCK_(\d+)\uE000/g, (_m, idxStr: string) => {
+    return codeBlocks[Number(idxStr)] ?? "";
+  });
 
   return text;
 }
