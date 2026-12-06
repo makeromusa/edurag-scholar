@@ -55,5 +55,10 @@ Thumbs.db
 .idea/
 *.tsbuildinfo
 
-# Local SDLC Suite
+# Local SDLC Suite & Scratch
 docs/sdlc_suite/
+scratch/
+temp_mentor/
+.pytest_cache/
+*.log
+solved_*.pdf
