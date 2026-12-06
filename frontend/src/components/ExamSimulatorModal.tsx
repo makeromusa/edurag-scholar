@@ -53,6 +53,7 @@ interface ExamData {
   academic_year: string;
   semester: string;
   time_allowed: string;
+  total_marks?: number;
   instructions: string;
   questions: Question[];
 }
@@ -211,10 +212,10 @@ export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
               onChange={(e) => setExamType(e.target.value)}
               className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white focus:border-blue-500 focus:outline-none"
             >
-              <option value="Final Examination">Final University Exam (70 Marks)</option>
-              <option value="Continuous Assessment Test I">CAT I Examination (30 Marks)</option>
-              <option value="Continuous Assessment Test II">CAT II Examination (30 Marks)</option>
-              <option value="Special Supplementary">Special / Supplementary Exam</option>
+              <option value="Final Examination">Final University Exam (100 Marks)</option>
+              <option value="Continuous Assessment Test I">CAT I Examination (50 Marks)</option>
+              <option value="Continuous Assessment Test II">CAT II Examination (50 Marks)</option>
+              <option value="Special Supplementary">Special / Supplementary Exam (100 Marks)</option>
             </select>
           </div>
 
@@ -281,7 +282,9 @@ export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
                   <span className="text-slate-500">•</span>
                   <span className="text-emerald-400">{examData.time_allowed}</span>
                   <span className="text-slate-500">•</span>
-                  <span className="text-blue-400">70 Marks Total</span>
+                  <span className="text-blue-400">
+                    {examData.total_marks || (examType.toLowerCase().includes("cat") ? 50 : 100)} Marks Total
+                  </span>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -345,7 +348,9 @@ export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
                     </div>
                     <div>
                       <span className="block text-[10px] text-slate-500 uppercase">Total Marks</span>
-                      <strong className="text-emerald-400">70 MARKS</strong>
+                      <strong className="text-emerald-400">
+                        {examData.total_marks || (examType.toLowerCase().includes("cat") ? 50 : 100)} MARKS
+                      </strong>
                     </div>
                     <div className="sm:col-span-2">
                       <span className="block text-[10px] text-slate-500 uppercase">Instructions</span>

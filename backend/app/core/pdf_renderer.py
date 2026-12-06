@@ -37,6 +37,42 @@ def convert_html_to_pdf(html_content: str, fallback_type: str = "answer_sheet", 
         else:
             return _render_simulated_exam_reportlab(context or {})
 
+def _clean_math_for_reportlab(text: str) -> str:
+    """Converts LaTeX math into clean Unicode + ReportLab XML-safe markup."""
+    import re
+    import html
+    if not text:
+        return ""
+    s = html.escape(str(text))
+    # Strip math delimiters
+    s = s.replace("$$", "").replace("$", "")
+    # Common LaTeX commands -> Unicode
+    replacements = [
+        (r"\\int", "∫"), (r"\\sum", "∑"), (r"\\prod", "∏"),
+        (r"\\infty", "∞"), (r"\\times", "×"), (r"\\div", "÷"),
+        (r"\\cdot", "·"), (r"\\pm", "±"), (r"\\approx", "≈"),
+        (r"\\leq?", "≤"), (r"\\geq?", "≥"), (r"\\neq", "≠"),
+        (r"\\implies", "⇒"), (r"\\Rightarrow", "⇒"), (r"\\rightarrow", "→"),
+        (r"\\leftarrow", "←"), (r"\\pi", "π"), (r"\\theta", "θ"),
+        (r"\\alpha", "α"), (r"\\beta", "β"), (r"\\gamma", "γ"),
+        (r"\\delta", "δ"), (r"\\lambda", "λ"), (r"\\mu", "μ"),
+        (r"\\sigma", "σ"), (r"\\Delta", "Δ"), (r"\\partial", "∂"),
+        (r"\\sqrt\{([^{}]+)\}", r"√(\1)"),
+        (r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"(\1)/(\2)"),
+        (r"\\text\{([^{}]+)\}", r"\1"),
+        (r"\\mathrm\{([^{}]+)\}", r"\1"),
+        (r"\\,", " "),
+        (r"\\;", " "),
+        (r"\^\{([^{}]+)\}", r"<sup>\1</sup>"),
+        (r"_\{([^{}]+)\}", r"<sub>\1</sub>"),
+    ]
+    for pat, rep in replacements:
+        s = re.sub(pat, rep, s)
+    # Bold markdown **...** -> <b>...</b>
+    s = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", s)
+    return s
+
+
 def _render_answer_sheet_reportlab(context: Dict[str, Any]) -> bytes:
     """ReportLab fallback renderer adhering to the exact required design specs."""
     from reportlab.lib.pagesizes import letter
@@ -63,7 +99,8 @@ def _render_answer_sheet_reportlab(context: Dict[str, Any]) -> bytes:
 
     for idx, item in enumerate(context.get("qa_items", []), 1):
         # Requirement: Question card with dark blue background and white text
-        q_p = Paragraph(f"<b>QUESTION {idx}:</b> {item.get('question', '')}", q_text_style)
+        q_clean = _clean_math_for_reportlab(item.get('question', ''))
+        q_p = Paragraph(f"<b>QUESTION {idx}:</b> {q_clean}", q_text_style)
         t_q = Table([[q_p]], colWidths=[504])
         t_q.setStyle(TableStyle([
             ('BACKGROUND', (0,0), (-1,-1), colors.HexColor("#0F172A")),
@@ -78,7 +115,8 @@ def _render_answer_sheet_reportlab(context: Dict[str, Any]) -> bytes:
         ans_paras = [Paragraph("COMPREHENSIVE MODEL ANSWER & WORKING:", a_label_style)]
         for para in item.get("detailed_answer", "").split("\n\n"):
             if para.strip():
-                ans_paras.append(Paragraph(para.strip().replace("\n", "<br/>"), a_text_style))
+                clean_para = _clean_math_for_reportlab(para.strip()).replace("\n", "<br/>")
+                ans_paras.append(Paragraph(clean_para, a_text_style))
                 ans_paras.append(Spacer(1, 4))
         
         t_a = Table([[ans_paras]], colWidths=[504])
