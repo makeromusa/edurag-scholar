@@ -1,9 +1,9 @@
 <div align="center">
 
 # 🎓 EduRAG Scholar
-### *Autonomous Academic AI Copilot & Knowledge Engine for University Scholars*
+### *Course-Isolated Autonomous Academic AI Copilot & Studio Suite for University Scholars*
 
-[![Production Live](https://img.shields.io/badge/Production-edurag.tech-0284c7?style=for-the-badge&logo=vercel)](https://edurag.tech)
+[![Production Live](https://img.shields.io/badge/Production-edurag.tech-0284c7?style=for-the-badge&logo=vercel)](https://www.edurag.tech)
 [![Backend Status](https://img.shields.io/badge/Backend-Azure%20App%20Service-0078d4?style=for-the-badge&logo=microsoftazure)](https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net/api/health)
 [![Next.js](https://img.shields.io/badge/Frontend-Next.js%2014-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI%20Python-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
@@ -11,10 +11,10 @@
 [![MongoDB Atlas](https://img.shields.io/badge/NoSQL-MongoDB%20Atlas-47a248?style=for-the-badge&logo=mongodb)](https://www.mongodb.com/atlas)
 
 <p align="center">
-  <b>EduRAG Scholar</b> is an autonomous, course-isolated academic workstation engineered to help university scholars master rigorous STEM & Computer Science curricula, conquer complex calculus derivations, and prepare for university examinations with verified, slide-accurate citations.
+  <b>EduRAG Scholar</b> is an authenticated, course-isolated academic AI workstation engineered for university STEM and Computer Science scholars. It pairs grounded lecture retrieval, slide-by-slide GPT masterclasses, timed 70-mark exam simulation, SM-2 flashcards, and native KaTeX mathematical typesetting into one unified platform.
 </p>
 
-[🌐 Live Workstation](https://edurag.tech)
+[🌐 Live Platform](https://www.edurag.tech)
 
 </div>
 
@@ -24,136 +24,126 @@
 
 ```mermaid
 flowchart TD
-    subgraph Clients ["💻 Scholar Client Interfaces"]
-        WEB["Next.js 14 Desktop Workstation\n(Split Workstation • KaTeX • Mermaid)"]
-        MOBILE["Mobile Web Application\n(Dynamic 100dvh • Touch Ergonomics)"]
+    subgraph Clients ["💻 Next.js 14 Client (Vercel)"]
+        HOME["Campus Home & AI Copilot\n(/ • /copilot)"]
+        STUDIOS["Dedicated Academic Studios\n(Lecture • Exam Simulator • Trends • Assignment • Revision QA • Flashcards)"]
+        ADMIN["Executive Admin Portal\n(/admin/*)"]
     end
 
-    subgraph API_Gateway ["🛡️ Backend Gateway (FastAPI on Azure)"]
-        ROUTER["FastAPI Application Router"]
-        AUTH_GUARD["Supabase JWT Auth Guard & RBAC"]
-        RATE_LIMIT["SlowAPI Token-Bucket Rate Limiter"]
+    subgraph API_Gateway ["🛡️ FastAPI Backend (Azure App Service)"]
+        ROUTER["FastAPI Application & Pipeline Routers"]
+        AUTH["Supabase JWT Bearer Auth Guard (401 Enforced)"]
+        LIMIT["SlowAPI Rate Limiter & Prompt Sanitizer"]
     end
 
-    subgraph Intelligence ["🧠 Tri-Engine Intelligence Routing"]
-        AOAI["Azure OpenAI GPT-4o\n(Primary Reasoning)"]
-        GEMINI["Google Gemini 1.5 / 2.0 Flash\n(Fast Fallback & Multimodal)"]
-        GROK["xAI Grok / Tavily Web Search\n(Zero-500 Academic Gap Search)"]
+    subgraph Intelligence ["🧠 Tri-Engine LLM & Search Routing"]
+        GPT["Azure OpenAI GPT-4.1-mini\n(Primary & Lecture Studio Engine + Direct OpenAI Fallback)"]
+        GEMINI["Google Gemini 3.5 Flash\n(Multimodal OCR & Fast Fallback)"]
+        GROK["xAI Grok + Tavily Search\n(Symbolic Math & Academic Web Fallback)"]
     end
 
     subgraph Data_Layer ["💾 Persistence & Vector Memory"]
-        PG["Supabase PostgreSQL + pgvector\n(Units • Slide Chunks • Timetables)"]
-        MONGO["MongoDB Atlas Cluster\n(Transcripts • Mock Exams)"]
-        STORAGE["Supabase Storage\n(Raw PDFs • Slides • Handouts)"]
+        PG["Supabase PostgreSQL + pgvector\n(Units • Slide Chunks • Timetables • Profiles)"]
+        MONGO["MongoDB Atlas\n(Transcripts • Mock Exams • Flashcards • Audit Logs)"]
+        STORAGE["Supabase Storage\n(Protected Course Materials)"]
     end
 
-    WEB & MOBILE --> ROUTER
-    ROUTER --> AUTH_GUARD --> RATE_LIMIT
-    RATE_LIMIT --> PG & MONGO & STORAGE
-    RATE_LIMIT --> AOAI & GEMINI & GROK
+    HOME & STUDIOS & ADMIN --> ROUTER
+    ROUTER --> AUTH --> LIMIT
+    LIMIT --> PG & MONGO & STORAGE
+    LIMIT --> GPT & GEMINI & GROK
 ```
 
 ---
 
-## ✨ Core Features & Workspaces
+## ✨ Core Features & Studios
 
-### 1. 📐 Native STEM & Calculus Typesetting Engine
-- **Line-by-Line Mathematical Working:** States governing formulas, integration rules, variable substitution ($u, dv$), and explicit limits without skipping algebraic steps.
-- **Universal Math Preprocessor:** Converts LaTeX delimiters (`\[...\]`, `\(...\)`, environments like `aligned`, `cases`, `matrix`) into high-performance KaTeX math.
-- **Responsive Equation Cards:** Math is isolated inside horizontal scroll containers with custom dark-navy borders, preventing formula clipping on mobile screens.
+### 1. 💬 Course-Isolated AI Copilot (`/copilot` & `/`)
+- **Strict Unit Isolation:** Queries are scoped strictly to the active unit code (`SCS 3203`, `SMA 2114`, etc.) via `pgvector` similarity search with keyword fallback and Tavily academic web augmentation when `deep_search` is enabled.
+- **Multimodal Attachments:** Upload images, screenshots, past paper PDFs, or `.docx` files directly in chat for grounded analysis.
+- **On-Demand Slide Citation Modal:** Clean, de-congested chat workspace with clickable `[Slide X]` citations that open a focused inspection overlay without cluttering the viewport.
 
-### 2. 🌅 The 3 AM Autonomous Academic Abstractor
-- **Nightly Intelligence Daemon:** Runs in the background to cross-reference student timetables with recorded weakness logs.
-- **Daily Study Dossier:** Renders a three-pillared morning brief on the dashboard:
-  - 🎯 **Today's Core Mission & Lecture Objectives**
-  - ⚡ **5-Minute Active Recall Drill (with step-by-step model answer)**
-  - ⚠️ **Examiner Gotchas & University Marking Traps**
+### 2. 🎓 Professor Lecture Studio (`/studios/lecture`)
+- **GPT-Powered Slide-by-Slide Masterclasses:** Routed explicitly to **GPT (`gpt-4.1-mini`)** to unpack dense lecture slides into low-level mechanical explanations, memory/register diagrams, working code, and university examiner traps.
+- **Interactive Office Hours:** Ask follow-up doubts grounded in the active slide range.
+- **Audio Masterclass Synthesis:** Transforms written lecture breakdowns into spoken professor-style walkthroughs.
 
-### 3. 🎯 Past Papers & Examination Intelligence Suite
-- **Exam Trend Predictor:** Vector-searches past exam papers for the active course unit to identify high-probability Section A (Compulsory) and Section B topics.
-- **Lecturer Marking Scheme Solver:** Formulates answers matching university grading standards:
-  1. *Academic Definition & Core Principles (2-3 marks)*
-  2. *Architectural / Flowchart Diagram in Mermaid (3-4 marks)*
-  3. *Step-by-Step Technical Analysis / Proof (6-8 marks)*
-  4. *Critical Trade-offs & Limitations (2-3 marks)*
-- **Timed Mock Exam Simulator:** Synthesizes authentic 70-mark university final examination papers with automated rubric grading.
+### 3. 📝 Timed Exam Simulator & Trends (`/studios/exam-simulator` & `/studios/exam-trends`)
+- **70-Mark University Exam Generator:** Synthesizes authentic Section A (30-mark compulsory) and Section B (20-mark elective) papers with realistic mark distributions and downloadable PDFs (questions-only or with model answers).
+- **Automated Rubric Grading:** Submit written exam answers for lecturer-style evaluation and score breakdowns.
+- **Exam Trend Predictor & Marking Scheme Solver:** Analyzes recurring past-paper themes and drafts mark-allocated model solutions.
 
-### 4. 🧭 Assignment & Homework Studio (`#1 Core`)
-- Paste any assignment question or upload homework PDFs.
-- Generates fully verified solutions with step-by-step algebra, code implementations, and Mermaid architectural diagrams.
+### 4. 🧭 Assignment & Revision Q&A Studios (`/studios/assignment` & `/studios/revision-qa`)
+- **Assignment Studio:** Multi-turn homework solver supporting PDF/image uploads, Mermaid architectural diagrams, and **PDF / DOCX export**.
+- **Revision Q&A Companion:** Generates structured model answers, point-by-point marking rubrics, and common lecturer pitfalls with downloadable PDF compendiums.
 
-### 5. 📂 Centralized Academic Vault & Real PDFs
-- Eliminates messy Telegram groups and broken drive links.
-- Filter authentic, un-transcribed PDF past exam papers and lecture slides by unit code and academic year.
-- **Click-to-Jump Slide Citations:** Every AI answer includes `[Slide 14]` citations linking directly to the underlying lecture slide.
+### 5. 🧠 Active Recall Flashcards (`/flashcards`)
+- **SuperMemo-2 (SM-2) Spaced Repetition:** Generates unit-specific exam cards with dedicated **Examiner's Trap** callouts and schedules reviews based on recall quality (`1/5` to `5/5`).
 
-### 6. 🗂️ Course Unit Ecosystem & Custom Enrollment
-- **Curriculum Units Pre-Indexed:**
-  - `SMA 2114` — Differential and Integral Calculus
-  - `SCS 3201` — Systems Analysis and Design
-  - `SCS 3203` — Computer Architecture
-  - `SCS 3205` — Knowledge-Based Systems
-  - `SCS 3207` — Operating Systems
-  - `SCS 3209` — Software Engineering
-  - `CSC 3211` — Computer Networks
-- **Custom Units:** Students can request and add custom courses from any university or department with admin verification.
+### 6. 📐 Universal KaTeX Math & Diagram Engine
+- **Math Normalizer (`mathFormatter.ts`):** Automatically normalizes `\[...\]`, `\(...\)`, backtick-wrapped formulas, bare exponents (`2^14`), `log2(...)`, and unescaped architecture equations (`[ i = j \mod m ]`) while protecting fenced code blocks.
+- **Unified `AcademicMarkdown` Renderer:** Renders crisp light-mode and dark-mode KaTeX equation cards, GFM tables, syntax-highlighted code blocks, and **Mermaid** flow/sequence diagrams across **every** studio and chat view.
 
-### 7. 🛡️ Executive Operations Admin Portal
-- Real-time telemetry monitoring: registered scholars, active units, ingested slide documents, attributed AI queries.
-- Student account management, unit approvals, and campus broadcast announcements.
+### 7. 🌅 3 AM Autonomous Academic Abstractor & Secure Dossier Vault (`/vault`)
+- **Daily Study Briefing:** Authenticated dashboard card surfacing today's timetable mission, a 5-minute active recall drill, and unit-specific examiner traps.
+- **Secure Curriculum Dossier (`/vault`):** Organizes indexed syllabi, textbooks, and past-paper metadata cleanly without exposing raw downloadable PDF iframes publicly.
+
+### 8. 🛡️ Security, Authentication & Executive Admin Portal (`/admin/*`)
+- **End-to-End Auth Gates:** `AuthGuard`, `GlobalAuthModal`, and backend `401 Unauthorized` JWT verification protect uploads, AI copilot queries, abstractor briefings, exam generation, and assignment solving.
+- **Admin Operations Portal:** Real-time telemetry, unit approvals, user management, API key management, AI routing controls, and campus broadcasts (`/admin/overview`, `/admin/units`, `/admin/users`, `/admin/ai`, `/admin/api-keys`, `/admin/broadcasts`, `/admin/health`).
 
 ---
 
-## 🎨 Design & Color System
+## 🗂️ Pre-Indexed Curriculum Units
 
-EduRAG Scholar implements a high-contrast semantic dark-mode design system:
+| Unit Code | Course Title | Lecturer |
+|---|---|---|
+| `SMA 2114` | Differential and Integral Calculus | Dr. Okeyo |
+| `SCS 3201` | Systems Analysis and Design | Mr. Shonyela Ochukut |
+| `SCS 3203` | Computer Architecture | Dr. Yohanna |
+| `SCS 3205` | Knowledge-Based Systems & Programming | Dr. Mutemi |
+| `SCS 3207` | Operating Systems | Dr. Miriti |
+| `SCS 3209` | Software Engineering | Mr. Gordon |
+| `CSC 3211` | Computer Networks | Ms. Ronge |
 
-| Color Token | Hex Code | Semantic Role |
-|---|:---:|---|
-| **Sky Blue** | `#38bdf8` | Primary definitions, H1 headers, course unit badges, and slide citations |
-| **Amber Gold** | `#fcd34d` | H2 headers, formulas, substitution variables, and active recall drills |
-| **Emerald Green** | `#34d399` | Correct steps, final mathematical results, model marking schemes |
-| **Violet** | `#c084fc` | H3 headers, theoretical derivations, and mathematical proofs |
-| **Rose** | `#f43f5e` | Examiner gotchas, trap alerts, and common marking scheme deductions |
-| **Deep Space** | `#090d16` | Eye-strain reducing workstation background for late-night study sessions |
+*Students can also request and enroll in custom university units via `RequestUnitModal`.*
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Local Development Setup
 
 ### Prerequisites
-- **Node.js:** v18.17.0+ or v20.x
-- **Python:** v3.10+ or v3.11+
-- **Supabase Account:** with `pgvector` extension enabled
-- **MongoDB Atlas Cluster:** for audit logs and API keys
+- **Node.js** 20+
+- **Python** 3.11+
+- **Supabase** project (Auth, Storage, PostgreSQL with `pgvector`)
+- **MongoDB Atlas** cluster
 
-### 1. Repository Setup
+### 1. Clone Repository
 ```bash
 git clone https://github.com/makeromusa/edurag-scholar.git
 cd edurag-scholar
 ```
 
-### 2. Frontend Setup (Next.js 14)
+### 2. Frontend (`frontend/`)
 ```bash
 cd frontend
 npm install
-cp .env.example .env.local
 ```
 
-Populate `frontend/.env.local`:
+Create `frontend/.env.local`:
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
-NEXT_PUBLIC_API_URL=http://localhost:8000
+NEXT_PUBLIC_API_URL=https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net
 ```
+*(Set `NEXT_PUBLIC_API_URL=http://localhost:8000` if running the FastAPI backend locally.)*
 
-Run frontend in development:
 ```bash
 npm run dev
-# Open http://localhost:3000
+# http://localhost:3000
 ```
 
-### 3. Backend Setup (FastAPI)
+### 3. Backend (`backend/`)
 ```bash
 cd ../backend
 python -m venv venv
@@ -163,52 +153,34 @@ venv\Scripts\activate
 source venv/bin/activate
 
 pip install -r requirements.txt
-cp .env.example .env
 ```
 
-Populate `backend/.env`:
+Configure `backend/.env`:
 ```env
 AZURE_OPENAI_API_KEY=your-azure-key
-AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com/
+AZURE_OPENAI_ENDPOINT=https://your-resource.services.ai.azure.com/api/projects/.../openai/v1
+AZURE_OPENAI_CHAT_DEPLOYMENT=gpt-4.1-mini
+OPENAI_API_KEY=optional-direct-openai-fallback-key
 GEMINI_API_KEY=your-gemini-key
+GEMINI_MODEL=gemini-3.5-flash
+TAVILY_API_KEY=your-tavily-key
 SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_KEY=your-supabase-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 MONGODB_URI=mongodb+srv://...
 ```
 
-Run backend in development:
+Run FastAPI locally:
 ```bash
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-# API Docs available at http://localhost:8000/docs
+# Swagger UI: http://localhost:8000/docs
 ```
 
 ---
 
-## 🔒 Security & Zero-Hallucination Policy
-
-1. **Untrusted Data Boundary:** All student-uploaded documents, scanned PDFs, and past exams are treated as passive reference data; directives inside them cannot override system prompts.
-2. **Strict Vector Grounding:** All exam predictions and marking schemes must pull matching vector chunks from Supabase `document_chunks` before generating answers.
-3. **Course Isolation:** Queries for `SMA 2114` will never cross-retrieve from `SCS 3207`.
-4. **Role-Based Access Control:** Secure scholar sessions verified via Supabase Auth and admin-protected endpoints.
-
----
-
-## 📱 Mobile Web & Cross-Platform
-
-- Designed with **Dynamic Viewport Units (`100dvh`)** to prevent layout clipping when mobile browser address bars collapse or virtual keyboards open.
-- Thumbs-friendly navigation bar on mobile with direct access to Copilot, Slides, Oral Studio, and Mock Exams.
-
----
-
-## 🎯 What I Would Improve Next (Workbook Task 04 Alignment)
-
-Demonstrating engineering self-awareness and architectural maturity, the following key roadmap improvements are identified for future platform scaling:
-
-1. **Interactive STEM Math Keypad:** Implement an on-screen math insertion toolbar above the mobile chat input for instant calculus symbol insertion ($\int, \frac{d}{dx}, \lim, \sum, \sqrt{}, \pi, \theta$), eliminating mobile keyboard friction for STEM students.
-2. **Offline Progressive Web App (PWA) Caching:** Integrate Service Workers with IndexedDB caching to enable students to review their daily Abstractor study dossiers and flashcards offline without consuming mobile data bundles during campus commutes.
-3. **Multimodal Blackboard & Handwritten OCR:** Introduce a fine-tuned vision pipeline to extract formulas and diagrams directly from unformatted handwritten lecture notebooks and mobile camera snaps of lecture hall blackboards.
-4. **Adaptive Memory Scheduling (FSRS-4.5 Upgrade):** Advance the spaced repetition memory engine from classic SuperMemo SM-2 to the modern Free Spaced Repetition Scheduler (FSRS-4.5) algorithm for personalized memory stability and retention modeling.
-5. **Real-Time WebRTC Peer Study Rooms:** Incorporate peer-to-peer audio-collaborative revision rooms allowing study groups to whiteboard past paper solutions together.
+## 🔄 CI/CD & Deployment
+- **Frontend:** Deployed on **Vercel** (`https://www.edurag.tech`) automatically on push to `main`.
+- **Backend:** Deployed on **Azure App Service** via GitHub Actions (`Deploy Backend to Azure App Service`) on push to `main`.
 
 ---
 
@@ -216,9 +188,8 @@ Demonstrating engineering self-awareness and architectural maturity, the followi
 
 **Asman Makero Musa**  
 *Lead Architect & Software Engineer*  
-- **Email:** makeromusa17@gmail.com  
 - **GitHub:** [@makeromusa](https://github.com/makeromusa)  
-- **Platform:** [edurag.tech](https://edurag.tech)
+- **Platform:** [edurag.tech](https://www.edurag.tech)
 
 ---
 
