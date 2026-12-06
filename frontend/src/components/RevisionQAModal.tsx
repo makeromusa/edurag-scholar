@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Unit } from "./Sidebar";
 import { AcademicMarkdown } from "./AcademicMarkdown";
+import { useAuth } from "@/lib/AuthContext";
 
 interface RevisionQAModalProps {
   units: Unit[];
@@ -46,6 +47,7 @@ export const RevisionQAModal: React.FC<RevisionQAModalProps> = ({
   onClose,
   isPage = false,
 }) => {
+  const { session } = useAuth();
   const [selectedUnit, setSelectedUnit] = useState<string>(currentUnitCode || "SCS 3201");
   const [questionInput, setQuestionInput] = useState<string>("");
   const [topicInput, setTopicInput] = useState<string>("");
@@ -69,9 +71,11 @@ export const RevisionQAModal: React.FC<RevisionQAModalProps> = ({
 
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (session?.access_token) headers["Authorization"] = `Bearer ${session.access_token}`;
       const res = await fetch(`${apiUrl}/api/revision-qa/generate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           unit_code: selectedUnit,
           question: questionInput.trim(),

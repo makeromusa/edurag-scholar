@@ -25,6 +25,7 @@ import {
 import { Unit } from "./Sidebar";
 import { MermaidDiagram } from "./MermaidDiagram";
 import { AcademicMarkdown } from "./AcademicMarkdown";
+import { useAuth } from "@/lib/AuthContext";
 
 interface AssignmentStudioModalProps {
   units: Unit[];
@@ -52,6 +53,7 @@ export const AssignmentStudioModal: React.FC<AssignmentStudioModalProps> = ({
   onClose,
   isPage = false,
 }) => {
+  const { session } = useAuth();
   const [selectedUnit, setSelectedUnit] = useState<string>(currentUnitCode || "SCS 3201");
   const [promptInput, setPromptInput] = useState<string>("");
   const [targetMarks, setTargetMarks] = useState<number>(15);
@@ -113,9 +115,11 @@ export const AssignmentStudioModal: React.FC<AssignmentStudioModalProps> = ({
         updatedHistory.push({ role: "user", content: overridePrompt });
       }
 
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (session?.access_token) headers["Authorization"] = `Bearer ${session.access_token}`;
       const res = await fetch(`${apiUrl}/api/assignments/solve`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           unit_code: selectedUnit,
           prompt: query.trim(),
@@ -129,7 +133,10 @@ export const AssignmentStudioModal: React.FC<AssignmentStudioModalProps> = ({
         }),
       });
 
-      if (!res.ok) throw new Error("Failed to solve assignment");
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || "Failed to solve assignment");
+      }
       const data: SolutionData = await res.json();
       setSolution(data);
       if (data.mermaid_code) {
@@ -156,9 +163,11 @@ export const AssignmentStudioModal: React.FC<AssignmentStudioModalProps> = ({
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
       const endpoint = format === "pdf" ? "/api/assignments/export-pdf" : "/api/assignments/export-docx";
 
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (session?.access_token) headers["Authorization"] = `Bearer ${session.access_token}`;
       const res = await fetch(`${apiUrl}${endpoint}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           unit_code: selectedUnit,
           unit_name: currentUnitObj?.name || "",

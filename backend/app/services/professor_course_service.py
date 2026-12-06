@@ -340,7 +340,8 @@ Deliver the full, deep professor masterclass expanding these slides in complete 
         lecture_markdown = await rag_router.generate_text(
             system_instruction=system_instruction,
             user_prompt=user_prompt,
-            max_tokens=token_limit
+            max_tokens=token_limit,
+            provider="gpt"
         )
 
         return {
@@ -389,7 +390,7 @@ STUDENT'S QUESTION:
 
 Professor's in-depth guidance:"""
 
-        return await rag_router.generate_text(sys_inst, user_p)
+        return await rag_router.generate_text(sys_inst, user_p, provider="gpt")
 
     async def search_and_create_curriculum(self, unit_code: str, query: str) -> Dict[str, Any]:
         """
