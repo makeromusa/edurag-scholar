@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { Unit } from "./Sidebar";
 import { AcademicMarkdown } from "./AcademicMarkdown";
+import { useAuth } from "@/lib/AuthContext";
 
 interface ExamSimulatorModalProps {
   units: Unit[];
@@ -63,6 +64,7 @@ export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
   onClose,
   isPage = false,
 }) => {
+  const { session } = useAuth();
   const [selectedUnit, setSelectedUnit] = useState<string>(currentUnitCode || "SCS 3201");
 
   useEffect(() => {
@@ -90,9 +92,11 @@ export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
     setExamData(null);
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (session?.access_token) headers["Authorization"] = `Bearer ${session.access_token}`;
       const res = await fetch(`${apiUrl}/api/mock-exams/generate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           unit_code: selectedUnit,
           difficulty: difficulty,
@@ -101,15 +105,18 @@ export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
         }),
       });
 
-      if (!res.ok) throw new Error("Failed to generate simulated exam");
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || "Failed to generate simulated exam");
+      }
       const data = await res.json();
       if (data.exam && data.exam.exam_data) {
         setCurrentExamId(data.exam._id);
         setExamData(data.exam.exam_data);
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error("Exam generation error:", e);
-      alert("Error generating full examination. Please verify backend connection.");
+      alert(e.message || "Error generating full examination. Please verify backend connection.");
     } finally {
       setIsGenerating(false);
     }
@@ -120,9 +127,11 @@ export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
     setIsDownloadingPdf(true);
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
+      const headers: Record<string, string> = {};
+      if (session?.access_token) headers["Authorization"] = `Bearer ${session.access_token}`;
       const res = await fetch(
         `${apiUrl}/api/mock-exams/${currentExamId}/pdf?include_answers=${answers}`,
-        { method: "GET" }
+        { method: "GET", headers }
       );
       if (!res.ok) throw new Error("Failed to fetch exam PDF");
       const blob = await res.blob();

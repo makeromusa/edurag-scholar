@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { X, Sparkles, Brain, RotateCcw, CheckCircle, AlertTriangle, ArrowRight, Layers, ArrowLeft } from "lucide-react";
 import { AcademicMarkdown } from "./AcademicMarkdown";
+import { useAuth } from "@/lib/AuthContext";
 
 interface Flashcard {
   _id: string;
@@ -30,6 +31,7 @@ export const FlashcardModal: React.FC<FlashcardModalProps> = ({
   onClose,
   isPage = false,
 }) => {
+  const { session } = useAuth();
   const [cards, setCards] = useState<Flashcard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
@@ -46,7 +48,9 @@ export const FlashcardModal: React.FC<FlashcardModalProps> = ({
       setIsLoading(true);
       try {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
-        const res = await fetch(`${apiUrl}/api/flashcards/due/${unitCode}`);
+        const headers: Record<string, string> = {};
+        if (session?.access_token) headers["Authorization"] = `Bearer ${session.access_token}`;
+        const res = await fetch(`${apiUrl}/api/flashcards/due/${unitCode}`, { headers });
         const data = await res.json();
         setCards(data.due_cards || []);
         setCurrentIndex(0);
@@ -70,9 +74,11 @@ export const FlashcardModal: React.FC<FlashcardModalProps> = ({
     setIsGenerating(true);
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (session?.access_token) headers["Authorization"] = `Bearer ${session.access_token}`;
       const res = await fetch(`${apiUrl}/api/flashcards/generate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ unit_code: unitCode, topic: genTopic, card_count: 5 }),
       });
       const data = await res.json();

@@ -35,20 +35,36 @@ def sanitize_untrusted_input(text: Optional[str]) -> str:
 
 class RagAgentRouter:
     def __init__(self):
-        # Dual-Engine Architecture: Azure OpenAI + Gemini
+        # Dual-Engine Architecture: Azure OpenAI + Direct OpenAI + Gemini
         self.azure_client = None
+        self.openai_client = None
         self.chat_model = settings.AZURE_OPENAI_CHAT_DEPLOYMENT or "gpt-4.1-mini"
         self.has_gemini = bool(settings.GEMINI_API_KEY)
 
         if settings.AZURE_OPENAI_API_KEY and settings.AZURE_OPENAI_ENDPOINT:
             try:
-                self.azure_client = OpenAI(
-                    base_url=settings.AZURE_OPENAI_ENDPOINT,
-                    api_key=settings.AZURE_OPENAI_API_KEY
-                )
-                logger.info(f"RagAgentRouter initialized with Azure OpenAI ({self.chat_model}).")
+                endpoint = settings.AZURE_OPENAI_ENDPOINT.rstrip("/")
+                if "/openai/v1" in endpoint:
+                    self.azure_client = OpenAI(
+                        base_url=endpoint,
+                        api_key=settings.AZURE_OPENAI_API_KEY
+                    )
+                else:
+                    self.azure_client = AzureOpenAI(
+                        azure_endpoint=endpoint,
+                        api_key=settings.AZURE_OPENAI_API_KEY,
+                        api_version=settings.AZURE_OPENAI_API_VERSION
+                    )
+                logger.info(f"RagAgentRouter initialized with Azure OpenAI GPT ({self.chat_model}).")
             except Exception as e:
                 logger.error(f"Failed to initialize Azure OpenAI: {e}")
+
+        if settings.OPENAI_API_KEY:
+            try:
+                self.openai_client = OpenAI(api_key=settings.OPENAI_API_KEY)
+                logger.info("RagAgentRouter armed with Direct OpenAI GPT fallback.")
+            except Exception as e:
+                logger.error(f"Failed to initialize Direct OpenAI: {e}")
 
         if self.has_gemini:
             logger.info("RagAgentRouter armed with Gemini Brain as dual-engine & fallback.")
@@ -132,9 +148,34 @@ class RagAgentRouter:
                 if content:
                     return content
             except Exception as e:
-                logger.warning(f"Azure OpenAI generation error ({e}), seamlessly failing over to Gemini...")
+                logger.warning(f"Azure OpenAI generation error ({e}), checking fallback engines...")
 
-        if self.has_gemini:
+        if self.openai_client:
+            try:
+                kwargs_oai: Dict[str, Any] = {
+                    "model": "gpt-4o-mini",
+                    "messages": [
+                        {"role": "system", "content": system_instruction},
+                        {"role": "user", "content": user_prompt}
+                    ],
+                    "temperature": 0.2,
+                    "timeout": 60.0
+                }
+                if max_tokens:
+                    kwargs_oai["max_tokens"] = max_tokens
+                resp = self.openai_client.chat.completions.create(**kwargs_oai)
+                content = resp.choices[0].message.content
+                if content:
+                    return content
+            except Exception as e:
+                logger.warning(f"Direct OpenAI generation error ({e}), failing over to Gemini...")
+
+        if provider != "gpt" and self.has_gemini:
+            res = generate_gemini_content(system_instruction, user_prompt, image_base64=clean_b64)
+            if res and not res.startswith("⚠️"):
+                return res
+
+        if provider == "gpt" and self.has_gemini:
             res = generate_gemini_content(system_instruction, user_prompt, image_base64=clean_b64)
             if res and not res.startswith("⚠️"):
                 return res

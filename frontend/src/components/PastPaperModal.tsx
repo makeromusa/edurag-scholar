@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { X, TrendingUp, Award, Clock, Sparkles, Send, CheckCircle2, BookOpen, Layers, ArrowLeft } from "lucide-react";
 import { AcademicMarkdown } from "./AcademicMarkdown";
+import { useAuth } from "@/lib/AuthContext";
 
 interface PastPaperModalProps {
   unitCode: string;
@@ -18,6 +19,7 @@ export const PastPaperModal: React.FC<PastPaperModalProps> = ({
   onClose,
   isPage = false,
 }) => {
+  const { session } = useAuth();
   const [activeTab, setActiveTab] = useState<"trend" | "solve" | "mock">("trend");
   const [questionInput, setQuestionInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -39,13 +41,15 @@ export const PastPaperModal: React.FC<PastPaperModalProps> = ({
       const apiUrl =
         process.env.NEXT_PUBLIC_API_URL ||
         "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (session?.access_token) headers["Authorization"] = `Bearer ${session.access_token}`;
       const res = await fetch(`${apiUrl}/api/past-papers/analyze`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ unit_code: unitCode }),
       });
       const data = await res.json();
-      setResult(data.analysis || "No analysis available.");
+      setResult(data.analysis || data.detail || "No analysis available.");
     } catch (e) {
       setResult("Error generating exam trend analysis.");
     } finally {
@@ -61,13 +65,15 @@ export const PastPaperModal: React.FC<PastPaperModalProps> = ({
       const apiUrl =
         process.env.NEXT_PUBLIC_API_URL ||
         "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (session?.access_token) headers["Authorization"] = `Bearer ${session.access_token}`;
       const res = await fetch(`${apiUrl}/api/past-papers/solve`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ unit_code: unitCode, question: questionInput, marks: 15 }),
       });
       const data = await res.json();
-      setResult(data.model_answer || "No answer generated.");
+      setResult(data.model_answer || data.detail || "No answer generated.");
     } catch (e) {
       setResult("Error drafting model answer.");
     } finally {
@@ -83,12 +89,17 @@ export const PastPaperModal: React.FC<PastPaperModalProps> = ({
       const apiUrl =
         process.env.NEXT_PUBLIC_API_URL ||
         "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (session?.access_token) headers["Authorization"] = `Bearer ${session.access_token}`;
       const res = await fetch(`${apiUrl}/api/mock-exams/generate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ unit_code: unitCode, difficulty: "University Standard Final" }),
       });
       const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || `Server responded with HTTP ${res.status}`);
+      }
       if (data.exam) {
         setMockExamId(data.exam._id);
         let paper = data.exam.paper_markdown;
@@ -127,9 +138,11 @@ export const PastPaperModal: React.FC<PastPaperModalProps> = ({
       const apiUrl =
         process.env.NEXT_PUBLIC_API_URL ||
         "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (session?.access_token) headers["Authorization"] = `Bearer ${session.access_token}`;
       const res = await fetch(`${apiUrl}/api/mock-exams/evaluate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ exam_id: mockExamId, student_submission: studentSubmission }),
       });
       const data = await res.json();
