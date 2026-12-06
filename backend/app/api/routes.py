@@ -946,45 +946,89 @@ async def generate_mock_exam(payload: MockExamGenerateRequest, authorization: Op
         unit_name = "Computer Science"
         lecturer = "Chief Examiner"
 
-    # Fetch real syllabus excerpts & past exam questions from Supabase pgvector/chunks safely
+    # Fetch real uploaded past exams / CAT samples FIRST, then syllabus notes from Supabase
+    sample_exam_context = ""
     syllabus_context = ""
     try:
-        chunks_res = client.table("document_chunks").select("content, page_number").eq("unit_code", payload.unit_code).limit(10).execute()
-        if chunks_res and chunks_res.data:
-            for idx, c in enumerate(chunks_res.data[:6]):
-                doc_title = f"{payload.unit_code} Course Notes"
-                syllabus_context += f"\n[SOURCE {idx+1}: {doc_title} (p. {c.get('page_number', 1)})]\n{c.get('content', '')[:350]}\n"
-    except Exception as ce:
-        logger.warning(f"Could not load syllabus context for exam simulation: {ce}")
+        docs_res = client.table("documents").select("id, title, category").eq("unit_code", payload.unit_code).execute()
+        all_docs = docs_res.data or []
+        exam_doc_ids = [
+            d["id"] for d in all_docs
+            if (d.get("category") == "exam") or any(
+                kw in (d.get("title") or "").lower()
+                for kw in ["exam", "cat", "past", "sample", "paper", "test", "quiz", "assignment"]
+            )
+        ]
 
-    is_math = any(term in payload.unit_code.lower() for term in ["sma", "calculus", "math"])
+        if exam_doc_ids:
+            exam_chunks_res = (
+                client.table("document_chunks")
+                .select("content, page_number, document_id")
+                .eq("unit_code", payload.unit_code)
+                .in_("document_id", exam_doc_ids)
+                .limit(12)
+                .execute()
+            )
+            for idx, c in enumerate(exam_chunks_res.data or []):
+                sample_exam_context += f"\n[UPLOADED SAMPLE/PAST PAPER {idx+1} (p.{c.get('page_number', 1)})]\n{(c.get('content') or '')[:1200]}\n"
+
+        notes_res = client.table("document_chunks").select("content, page_number, document_id").eq("unit_code", payload.unit_code).limit(12).execute()
+        for idx, c in enumerate((notes_res.data or [])[:8]):
+            if c.get("document_id") in exam_doc_ids:
+                continue
+            syllabus_context += f"\n[COURSE NOTES {idx+1} (p.{c.get('page_number', 1)})]\n{(c.get('content') or '')[:600]}\n"
+    except Exception as ce:
+        logger.warning(f"Could not load syllabus/sample context for exam simulation: {ce}")
+
+    is_cat = any(term in payload.exam_type.lower() for term in ["cat", "continuous assessment"])
+    target_total_marks = 50 if is_cat else 100
+    target_time = "1 HOUR 30 MINUTES" if is_cat else "2 HOURS"
+    is_math = any(term in payload.unit_code.lower() for term in ["sma", "calculus", "math", "algebra"])
 
     calc_instruction = """
-CRITICAL CALCULUS & MATHEMATICS MARKING SCHEME REQUIREMENTS:
-For every calculation question, the 'model_answer' MUST show ALL working line-by-line:
-1. State the relevant formula, theorem, or integration rule explicitly.
-2. For integration by parts or substitution: state variables clearly (e.g. Let u = ..., dv = ... => du = ..., v = ...).
-3. Write every intermediate algebraic simplification line-by-line without skipping steps.
-4. For definite integrals, substitute upper and lower limits explicitly before giving the final result.
-5. Indefinite integrals must include '+ C'.
-""" if is_math else ""
+CRITICAL CALCULUS & MATHEMATICS MARKING SCHEME REQUIREMENTS (NO SUMMARIES):
+For EVERY calculation, derivative, limit, series, or integral question, 'model_answer' MUST be an exhaustive, step-by-step full-mark working:
+1. State the exact governing formula, theorem, or integration rule explicitly at the start (e.g., Integration by Parts: $$\\int u \\, dv = uv - \\int v \\, du$$).
+2. For substitution or integration by parts: declare every variable explicitly (e.g., Let $u = ...$, $dv = ... \\implies du = ...$, $v = ...$).
+3. Write EVERY intermediate algebraic, trigonometric, and simplification step line-by-line. NEVER skip steps or give a summary answer.
+4. For definite integrals, show explicit limit substitution $[F(b) - F(a)]$ before computing the final exact value.
+5. Indefinite integrals MUST include $+ C$.
+6. Double-check every sign, coefficient, and power before writing the final answer.
+""" if is_math else """
+CRITICAL FULL-MARK SOLUTION REQUIREMENTS (NO SUMMARIES):
+- NEVER output brief 1-2 line summaries for 'model_answer'.
+- Every 'model_answer' MUST provide complete, step-by-step technical working, definitions, calculations, edge cases, and marking-point depth proportional to the question's marks (e.g., an 8-mark question requires an exhaustive multi-step solution worth 8 distinct marking points).
+"""
+
+    structure_instruction = (
+        "- This is a **CAT (Continuous Assessment Test)** out of **EXACTLY 50 MARKS**.\n"
+        "- Follow the uploaded CAT sample's structure/style if provided above; otherwise set 3 questions: QUESTION ONE (Compulsory — 20 Marks across 3–4 sub-questions) and QUESTION TWO & QUESTION THREE (15 Marks each, or 2 electives where student answers Q1 + any 1, or all 3 totaling 50 Marks — state clear instructions matching the 50-mark total).\n"
+        "- Every sub-question MUST have realistic varying marks (e.g. 3, 4, 5, 6, 7, 8 marks) that sum EXACTLY to each question's `total_marks`."
+        if is_cat else
+        "- This is a **University Final Examination** out of **EXACTLY 100 MARKS**.\n"
+        "- Follow the uploaded past exam sample's exact structure, section layout, question style, and mark distribution if provided above; otherwise set 4 or 5 questions totaling **100 MARKS** for the student to answer (e.g., QUESTION ONE Compulsory = 40 Marks across 5–6 sub-questions, and QUESTIONS TWO, THREE, FOUR = 30 Marks each where the student answers Question ONE and any TWO other questions: 40 + 30 + 30 = 100 Marks).\n"
+        "- Every sub-question MUST have realistic varying marks (e.g. 4, 5, 6, 7, 8, 10 marks) that sum EXACTLY to each question's `total_marks`."
+    )
 
     sys_inst = (
         f"You are the senior University Chief Examiner for [{payload.unit_code}: {unit_name}]. "
-        f"Lecturer: {lecturer}. You must set a complete, rigorous 70-mark University Examination paper matching University Examination standards.\n"
-        "CRITICAL MARKING RULES:\n"
-        "- DO NOT set every question to 10 marks.\n"
-        "- Follow authentic University marks distribution: sub-questions MUST have realistic varying marks (such as 3, 4, 5, 6, 7, 8 marks).\n"
-        "- Question ONE (Compulsory) total must equal EXACTLY 30 Marks (across 4 or 5 sub-questions).\n"
-        "- Questions TWO, THREE, and FOUR total must equal EXACTLY 20 Marks each (across 2 or 3 sub-questions).\n"
+        f"Lecturer: {lecturer}. Assessment Type: {payload.exam_type} ({target_total_marks} Marks).\n"
+        "CRITICAL EXAM DESIGN & MARKING RULES:\n"
+        f"{structure_instruction}\n"
+        "- MIRROR UPLOADED SAMPLES: If uploaded past papers / CAT samples are provided, closely match their exact style of phrasing, question depth, mathematical notation, and mark breakdown—do NOT invent generic textbook fluff.\n"
         "- Format ALL mathematical formulas, equations, and calculations in clean KaTeX-compatible LaTeX: wrap display formulas in '$$ ... $$' on their own lines and inline math/variables in '$ ... $'. Never output raw unwrapped LaTeX or wrap formulas in backticks.\n"
         f"{calc_instruction}"
         "Strict rule: You MUST output pure JSON only (no markdown code blocks, no backticks, no commentary)."
     )
 
-    user_p = f"""Set a complete University Final Examination paper for {payload.unit_code}: {unit_name}.
-Grounding Syllabus Context from Prescribed Textbooks & Past Exams:
-{syllabus_context}
+    user_p = f"""Set a complete {payload.exam_type} ({target_total_marks} Marks) for {payload.unit_code}: {unit_name}.
+Difficulty / Caliber: {payload.difficulty}
+
+UPLOADED SAMPLE / PAST EXAM PAPERS TO MIRROR IN STRUCTURE, QUESTION STYLE & MARKS:
+{sample_exam_context if sample_exam_context.strip() else "No sample past paper uploaded yet—use strict University of Nairobi examination format."}
+
+COURSE NOTES & SYLLABUS TOPICS TO TEST:
+{syllabus_context if syllabus_context.strip() else f"Prescribed University syllabus for {payload.unit_code}: {unit_name}."}
 
 Return a valid JSON object with EXACTLY this structure:
 {{
@@ -992,136 +1036,22 @@ Return a valid JSON object with EXACTLY this structure:
   "unit_name": "{unit_name}",
   "academic_year": "2025/2026",
   "semester": "FIRST SEMESTER",
-  "time_allowed": "2 HOURS",
-  "instructions": "Answer Question ONE (Compulsory - 30 Marks) and any other TWO questions (20 Marks each).",
+  "time_allowed": "{target_time}",
+  "total_marks": {target_total_marks},
+  "instructions": "{'Answer ALL questions (Total: 50 Marks).' if is_cat else 'Answer Question ONE (Compulsory - 40 Marks) and any other TWO questions (30 Marks each). Total: 100 Marks.'}",
   "questions": [
     {{
       "question_number": "QUESTION ONE",
       "is_compulsory": true,
-      "total_marks": 30,
-      "stem": "Compulsory section covering fundamental theories, definitions, short derivations, and core principles.",
+      "total_marks": {20 if is_cat else 40},
+      "stem": "Compulsory section matching uploaded sample style.",
       "sub_questions": [
         {{
           "label": "a)",
-          "text": "Short definition, theorem statement, or foundational distinction...",
-          "marks": 4,
-          "model_answer": "Complete step-by-step definition and concise academic explanation.",
-          "citation": "{payload.unit_code} Course Outline & Core Texts"
-        }},
-        {{
-          "label": "b)",
-          "text": "Analytical calculation or core mechanism explanation...",
-          "marks": 5,
-          "model_answer": "Full technical explanation addressing standard marking criteria.",
-          "citation": "{payload.unit_code} Lecture Slides"
-        }},
-        {{
-          "label": "c)",
-          "text": "Mathematical derivation, algorithmic analysis, or formal proof...",
-          "marks": 6,
-          "model_answer": "Full step-by-step derivation with every intermediate step shown.",
-          "citation": "{payload.unit_code} Prescribed Text"
-        }},
-        {{
-          "label": "d)",
-          "text": "System architecture problem solving or multi-step evaluation...",
-          "marks": 7,
-          "model_answer": "Comprehensive answer with edge cases and architectural trade-offs.",
-          "citation": "{payload.unit_code} Core Reference"
-        }},
-        {{
-          "label": "e)",
-          "text": "Rigorous application problem, computational challenge, or theorem verification...",
-          "marks": 8,
-          "model_answer": "Exhaustive model solution with complete lines of working.",
-          "citation": "{payload.unit_code} Syllabus Readings"
-        }}
-      ]
-    }},
-    {{
-      "question_number": "QUESTION TWO",
-      "is_compulsory": false,
-      "total_marks": 20,
-      "stem": "In-depth architectural analysis, formal proof, or system pipeline derivation.",
-      "sub_questions": [
-        {{
-          "label": "a)",
-          "text": "Detailed technical analysis question...",
-          "marks": 7,
-          "model_answer": "Step-by-step model solution with all intermediate logic clearly articulated.",
-          "citation": "{payload.unit_code} Prescribed Text"
-        }},
-        {{
-          "label": "b)",
-          "text": "Comparative trade-off or computational design problem...",
-          "marks": 7,
-          "model_answer": "Comprehensive comparison matrix, calculation, and critical evaluation.",
-          "citation": "{payload.unit_code} Core Reference"
-        }},
-        {{
-          "label": "c)",
-          "text": "Practical design recommendations, constraints, or edge-case handling...",
-          "marks": 6,
-          "model_answer": "Thorough discussion and solution validation meeting University Examination standards.",
-          "citation": "{payload.unit_code} Lecture Slides"
-        }}
-      ]
-    }},
-    {{
-      "question_number": "QUESTION THREE",
-      "is_compulsory": false,
-      "total_marks": 20,
-      "stem": "Practical real-world engineering case study, complex derivations, or optimization challenge.",
-      "sub_questions": [
-        {{
-          "label": "a)",
-          "text": "Scenario-based problem solving or theorem application...",
-          "marks": 6,
-          "model_answer": "Full technical resolution and proof.",
-          "citation": "{payload.unit_code} Reference Text"
-        }},
-        {{
-          "label": "b)",
-          "text": "Implementation constraints, advanced derivations, and pitfall defense...",
-          "marks": 8,
-          "model_answer": "Detailed line-by-line computation and critical design defense.",
-          "citation": "{payload.unit_code} Reference Text"
-        }},
-        {{
-          "label": "c)",
-          "text": "Performance evaluation criteria and formal verification...",
-          "marks": 6,
-          "model_answer": "Rigorous final solution with verification of results.",
-          "citation": "{payload.unit_code} Prescribed Text"
-        }}
-      ]
-    }},
-    {{
-      "question_number": "QUESTION FOUR",
-      "is_compulsory": false,
-      "total_marks": 20,
-      "stem": "Advanced synthesis, comparative evaluation, and comprehensive mathematical modeling.",
-      "sub_questions": [
-        {{
-          "label": "a)",
-          "text": "Applied synthesis or multi-step integration/derivation...",
-          "marks": 8,
-          "model_answer": "Line-by-line solution with every intermediate simplification.",
-          "citation": "{payload.unit_code} Prescribed Text"
-        }},
-        {{
-          "label": "b)",
-          "text": "Formal modeling or system verification question...",
-          "marks": 6,
-          "model_answer": "Complete structured response addressing all marking points.",
-          "citation": "{payload.unit_code} Core Reference"
-        }},
-        {{
-          "label": "c)",
-          "text": "Practical design recommendations or solution proofs...",
-          "marks": 6,
-          "model_answer": "Rigorous final solution with verification of results.",
-          "citation": "{payload.unit_code} Reference Text"
+          "text": "First sub-question grounded in course syllabus and mirroring uploaded sample style...",
+          "marks": {4 if is_cat else 6},
+          "model_answer": "Exhaustive step-by-step full-mark solution (NEVER a summary)...",
+          "citation": "{payload.unit_code} Lecture Notes & Past Paper"
         }}
       ]
     }}
@@ -1129,7 +1059,7 @@ Return a valid JSON object with EXACTLY this structure:
 }}
 """
     try:
-        raw_response = await rag_router.generate_text(sys_inst, user_p)
+        raw_response = await rag_router.generate_text(sys_inst, user_p, max_tokens=7000)
     except Exception as ai_err:
         logger.warning(f"RAG router generate_text failed: {ai_err}, using native Gemini fallback")
         from app.core.native_client import generate_gemini_content
@@ -1603,7 +1533,7 @@ Provide the Model Answer formatted strictly matching university lecturer marking
 ## ⚖️ 4. Critical Evaluation, Edge Cases & Verification (2-3 Marks)
 (Discuss boundary conditions, common exam traps, and mark-allocation tips)
 """
-    model_answer = await rag_router.generate_text(system_inst, user_p)
+    model_answer = await rag_router.generate_text(system_inst, user_p, max_tokens=4500)
     return {"unit_code": payload.unit_code, "model_answer": model_answer}
 
 

@@ -125,43 +125,45 @@ async def solve_paper_endpoint(
     is_math_unit = any(term in unit_code.lower() for term in ["sma", "calculus", "math"]) or any(term in extracted_text.lower() for term in ["integral", "derivative", "differential", "evaluate the integral"])
 
     math_guidelines = """
-CRITICAL MATHEMATICAL & CALCULUS REQUIREMENTS:
+CRITICAL MATHEMATICAL & CALCULUS REQUIREMENTS (NO SUMMARIES):
 - ALL CALCULATIONS MUST BE SHOWN CLEARLY LINE-BY-LINE.
-- State the relevant theorem, standard rule, or formula explicitly at the start (e.g. Integration by parts: \\int u dv = uv - \\int v du).
-- For substitution or parts: clearly declare variables (e.g. 'Let u = ..., dv = ... => du = ..., v = ...').
-- Show every intermediate algebraic simplification line-by-line. Never skip steps or jump straight to the final answer.
-- Always state the constant of integration (+ C) for indefinite integrals.
-- For definite integrals, substitute the upper and lower limits explicitly before computing the final numerical answer.
+- State the relevant theorem, standard rule, or formula explicitly at the start (e.g. Integration by parts: $\\int u \\, dv = uv - \\int v \\, du$).
+- For substitution or parts: clearly declare variables (e.g. 'Let $u = ...$, $dv = ... \\implies du = ...$, $v = ...$').
+- Show EVERY intermediate algebraic, trigonometric, and simplification step line-by-line. NEVER skip steps or jump straight to the final answer.
+- Always state the constant of integration ($+ C$) for indefinite integrals.
+- For definite integrals, substitute the upper and lower limits explicitly ($[F(b) - F(a)]$) before computing the final numerical value.
+- Double-check every sign, coefficient, and exponent.
 """ if is_math_unit else ""
 
     system_prompt = f"""You are an elite University of Nairobi senior professor and chief examiner.
-You are solving this revision paper for an undergraduate student.
+You are solving this uploaded examination/CAT paper for an undergraduate student.
 
 STRICT INSTRUCTIONS:
-1. Do not summarize. Provide detailed, multi-paragraph explanations and complete working based strictly on the provided context.
+1. NEVER summarize or skip steps. Solve EVERY single question and sub-part (a, b, c...) completely with full-mark university detail proportional to its marks.
+2. Ground all explanations in the provided class notes context and format all math clearly in KaTeX-compatible LaTeX (`$$...$$` for display equations, `$...$` for inline math).
 {math_guidelines}
-2. You must return a strict JSON array of objects without markdown formatting or code blocks:
-[{{"question": "exact question statement with marks", "detailed_answer": "comprehensive step-by-step solution with all intermediate workings"}}]
+3. You must return a strict JSON array of objects without markdown code fences:
+[{{"question": "exact question statement with marks", "detailed_answer": "exhaustive step-by-step full-mark solution with all intermediate workings"}}]
 """
 
     user_prompt = f"""EXAMINATION QUESTIONS EXTRACTED FROM UPLOADED PAPER:
 \"\"\"
-{extracted_text[:4000]}
+{extracted_text[:12000]}
 \"\"\"
 
 PRESCRIBED CLASS NOTES & TEXTBOOK CONTEXT:
 \"\"\"
-{notes_context[:4000]}
+{notes_context[:8000]}
 \"\"\"
 
-Solve every question completely. Return pure JSON array of objects with 'question' and 'detailed_answer'.
+Solve every question and sub-question completely. Return pure JSON array of objects with 'question' and 'detailed_answer'.
 """
 
     qa_items = []
     # Primary call via Dual-Engine Rag Router with instant Gemini fallback
     try:
         logger.info("Solving revision paper via Dual-Engine Rag Router...")
-        raw_res = await rag_router.generate_text(system_prompt, user_prompt)
+        raw_res = await rag_router.generate_text(system_prompt, user_prompt, max_tokens=7000)
         clean_res = raw_res.strip()
         if clean_res.startswith("```json"): clean_res = clean_res[7:]
         if clean_res.startswith("```"): clean_res = clean_res[3:]
