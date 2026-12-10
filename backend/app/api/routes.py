@@ -622,7 +622,7 @@ async def chat_with_unit(request: Request, payload: ChatRequest, authorization: 
             raw_b64 = payload.attached_file_base64
             if "," in raw_b64:
                 raw_b64 = raw_b64.split(",", 1)[1]
-            file_bytes = base64.b64decode(raw_b64)
+            file_bytes = base64.b64decode(raw_b64, validate=True)
             if len(file_bytes) > 20 * 1024 * 1024:
                 raise HTTPException(status_code=413, detail="Security rejection: Attached file exceeds 20 MB size limit.")
             file_name = (payload.attached_file_name or "").lower()
@@ -656,24 +656,46 @@ async def chat_with_unit(request: Request, payload: ChatRequest, authorization: 
             # Plain text, code, markdown
             else:
                 attached_document_text = file_bytes.decode("utf-8", errors="replace")
+        except HTTPException:
+            raise
         except Exception as e:
             logger.warning(f"Failed to process attached document in chat: {e}")
+            raise HTTPException(
+                status_code=400,
+                detail="The attached file could not be processed. Check its format and try again.",
+            ) from e
 
-    result = await rag_router.execute_query(
-        unit_code=payload.unit_code,
-        query=payload.query,
-        deep_search=payload.deep_search,
-        similarity_threshold=payload.similarity_threshold,
-        image_base64=image_b64,
-        attached_document_text=attached_document_text,
-        attached_file_name=payload.attached_file_name
-    )
+    try:
+        result = await rag_router.execute_query(
+            unit_code=payload.unit_code,
+            query=payload.query,
+            deep_search=payload.deep_search,
+            similarity_threshold=payload.similarity_threshold,
+            image_base64=image_b64,
+            attached_document_text=attached_document_text,
+            attached_file_name=payload.attached_file_name
+        )
+    except Exception as e:
+        logger.exception("Academic chat request failed for unit %s: %s", payload.unit_code, e)
+        raise HTTPException(
+            status_code=502,
+            detail="The academic response service is temporarily unavailable. Please retry shortly.",
+        ) from e
+    answer = result.get("answer")
+    if not isinstance(answer, str) or not answer.strip() or answer.startswith("⚠️ No LLM brain returned"):
+        logger.error("Academic chat provider returned no usable answer for unit %s", payload.unit_code)
+        raise HTTPException(
+            status_code=503,
+            detail="No academic response provider is available right now. Please retry shortly.",
+        )
 
     # Persist transcript asynchronously to MongoDB
+    session_id = payload.session_id or str(uuid.uuid4())
+    transcript_persisted = False
     try:
         col = get_chat_transcripts_collection()
         await col.insert_one({
-            "session_id": payload.session_id or str(uuid.uuid4()),
+            "session_id": session_id,
             "user_id": user_id,
             "user_email": user_email,
             "unit_code": payload.unit_code,
@@ -687,10 +709,15 @@ async def chat_with_unit(request: Request, payload: ChatRequest, authorization: 
             "attached_file_name": payload.attached_file_name,
             "created_at": datetime.now(timezone.utc).isoformat()
         })
+        transcript_persisted = True
     except Exception as e:
-        logger.warning(f"Failed to persist chat transcript to MongoDB: {e}")
+        logger.exception("Failed to persist chat transcript for session %s: %s", session_id, e)
 
-    return result
+    return {
+        **result,
+        "session_id": session_id,
+        "transcript_persisted": transcript_persisted,
+    }
 
 
 # --- Spaced Repetition (SM-2) Flashcard Subsystem ---
