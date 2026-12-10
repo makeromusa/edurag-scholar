@@ -2,7 +2,14 @@
 
 import React from "react";
 import Link from "next/link";
-import { GraduationCap, ShieldCheck, FileText, ExternalLink, HelpCircle, Heart, Sparkles } from "lucide-react";
+import {
+  BookOpen,
+  FileText,
+  GraduationCap,
+  HelpCircle,
+  Mail,
+  ShieldCheck,
+} from "lucide-react";
 
 interface FooterProps {
   onSelectUnit?: (code: string) => void;
@@ -10,144 +17,172 @@ interface FooterProps {
   onOpenOnboarding?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onSelectUnit, onOpenVault, onOpenOnboarding }) => {
-  const units = [
-    { code: "SCS 3201", name: "Systems Analysis & Design" },
-    { code: "SCS 3209", name: "Software Engineering" },
-    { code: "SCS 3207", name: "Operating Systems" },
-    { code: "SCS 3203", name: "Computer Architecture" },
-    { code: "SCS 3205", name: "Knowledge-Based Systems" },
-    { code: "SMA 2114", name: "Calculus II" },
-    { code: "CSC 3211", name: "Computer Networks" },
-  ];
+const units = [
+  { code: "SCS 3201", name: "Systems Analysis & Design" },
+  { code: "SCS 3209", name: "Software Engineering" },
+  { code: "SCS 3207", name: "Operating Systems" },
+  { code: "SCS 3203", name: "Computer Architecture" },
+  { code: "SCS 3205", name: "Knowledge-Based Systems" },
+  { code: "SMA 2114", name: "Calculus II" },
+  { code: "CSC 3211", name: "Computer Networks" },
+];
 
-  return (
-    <footer className="w-full border-t border-slate-800 bg-[#070b14] text-slate-400 py-8 px-4 sm:px-8 mt-auto shrink-0 z-20">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 mb-8">
-        {/* Col 1: Brand & University Identity */}
-        <div className="md:col-span-1 space-y-3">
-          <div className="flex items-center gap-2 text-white">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600/20 text-blue-400 border border-blue-500/30">
-              <GraduationCap className="h-5 w-5" />
-            </div>
-            <span className="font-bold text-sm tracking-tight">EduRAG Scholar</span>
-          </div>
-          <p className="text-xs text-slate-400 leading-relaxed">
-            Autonomous academic copilot, vector-indexed textbook knowledge base, and past paper repository for university scholars.
+const linkClass =
+  "text-sm text-slate-400 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-400";
+const headingClass = "mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-white";
+
+export const Footer: React.FC<FooterProps> = ({
+  onSelectUnit,
+  onOpenVault,
+  onOpenOnboarding,
+}) => (
+  <footer className="w-full border-t border-slate-800 bg-[#070b14] text-slate-300">
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-8 lg:py-14">
+      <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-5">
+        <section aria-label="About EduRAG Scholar">
+          <Link href="/" className="mb-4 inline-flex items-center gap-3 text-white no-underline">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-600/15 text-blue-300">
+              <GraduationCap className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="text-base font-semibold tracking-tight">EduRAG Scholar</span>
+          </Link>
+          <p className="max-w-xs text-sm leading-6 text-slate-400">
+            An academic study platform for exploring course materials, practicing questions, and
+            preparing with confidence.
           </p>
-          <div className="flex items-center gap-2 text-[11px] text-emerald-400 font-medium">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-            <span>RLS Protected & IEEE/Sommerville Aligned</span>
-          </div>
-        </div>
+          <p className="mt-4 inline-flex items-center gap-2 text-xs text-slate-500">
+            <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+            Privacy-conscious academic tools
+          </p>
+        </section>
 
-        {/* Col 2: Course Units Quick Navigation */}
-        <div>
-          <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-3">Year 2 Course Units</h4>
-          <ul className="space-y-1.5 text-xs">
-            {units.slice(0, 4).map((u) => (
-              <li key={u.code}>
-                <button
-                  type="button"
-                  onClick={() => onSelectUnit && onSelectUnit(u.code)}
-                  className="hover:text-blue-400 transition text-left"
-                >
-                  <strong className="text-slate-300">{u.code}:</strong> {u.name}
-                </button>
+        <nav aria-label="Course units">
+          <h2 className={headingClass}>Course units</h2>
+          <ul className="space-y-2.5">
+            {units.map((unit) => (
+              <li key={unit.code}>
+                {onSelectUnit ? (
+                  <button
+                    type="button"
+                    onClick={() => onSelectUnit(unit.code)}
+                    className={`${linkClass} text-left`}
+                  >
+                    <span className="font-medium text-slate-300">{unit.code}</span>
+                    <span className="text-slate-500"> · {unit.name}</span>
+                  </button>
+                ) : (
+                  <Link
+                    href={`/vault?unit=${encodeURIComponent(unit.code)}`}
+                    className={`${linkClass} no-underline`}
+                  >
+                    <span className="font-medium text-slate-300">{unit.code}</span>
+                    <span className="text-slate-500"> · {unit.name}</span>
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
-        </div>
+        </nav>
 
-        {/* Col 3: More Units & Academic Tools */}
-        <div>
-          <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-3">Academic Vault & Tools</h4>
-          <ul className="space-y-1.5 text-xs">
-            {units.slice(4).map((u) => (
-              <li key={u.code}>
-                <button
-                  type="button"
-                  onClick={() => onSelectUnit && onSelectUnit(u.code)}
-                  className="hover:text-blue-400 transition text-left"
-                >
-                  <strong className="text-slate-300">{u.code}:</strong> {u.name}
+        <nav aria-label="Explore EduRAG">
+          <h2 className={headingClass}>Explore</h2>
+          <ul className="space-y-3">
+            <li>
+              {onOpenVault ? (
+                <button type="button" onClick={onOpenVault} className={linkClass}>
+                  <span className="inline-flex items-center gap-2">
+                    <BookOpen className="h-4 w-4" aria-hidden="true" />
+                    Knowledge vault
+                  </span>
                 </button>
-              </li>
-            ))}
-            {onOpenVault && (
-              <li>
-                <button
-                  type="button"
-                  onClick={onOpenVault}
-                  className="text-blue-400 hover:text-blue-300 transition font-semibold"
-                >
-                  Browse Real Past Exam Papers &rarr;
-                </button>
-              </li>
-            )}
+              ) : (
+                <Link href="/vault" className={`${linkClass} inline-flex items-center gap-2 no-underline`}>
+                  <BookOpen className="h-4 w-4" aria-hidden="true" />
+                  Knowledge vault
+                </Link>
+              )}
+            </li>
+            <li>
+              <Link href="/flashcards" className={`${linkClass} no-underline`}>
+                Flashcards
+              </Link>
+            </li>
+            <li>
+              <Link href="/studios/revision-qa" className={`${linkClass} no-underline`}>
+                Revision Q&amp;A
+              </Link>
+            </li>
             {onOpenOnboarding && (
               <li>
                 <button
                   type="button"
                   onClick={onOpenOnboarding}
-                  className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-slate-200 transition"
+                  className={`${linkClass} inline-flex items-center gap-2`}
                 >
-                  <HelpCircle className="h-3 w-3" />
-                  <span>Restart Onboarding Tour</span>
+                  <HelpCircle className="h-4 w-4" aria-hidden="true" />
+                  Take the product tour
                 </button>
               </li>
             )}
           </ul>
-        </div>
+        </nav>
 
-        {/* Col 4: Platform Policies & Transparency */}
-        <div>
-          <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-3">Legal & Governance</h4>
-          <ul className="space-y-1.5 text-xs">
+        <nav aria-label="Policies">
+          <h2 className={headingClass}>Policies</h2>
+          <ul className="space-y-3">
             <li>
-              <Link href="/privacy" className="hover:text-white transition flex items-center gap-1">
-                <FileText className="h-3 w-3" />
-                <span>Student Privacy Policy</span>
+              <Link href="/privacy" className={`${linkClass} inline-flex items-center gap-2 no-underline`}>
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                Privacy policy
               </Link>
             </li>
             <li>
-              <Link href="/terms" className="hover:text-white transition flex items-center gap-1">
-                <FileText className="h-3 w-3" />
-                <span>Academic Fair Use & Terms</span>
+              <Link href="/terms" className={`${linkClass} inline-flex items-center gap-2 no-underline`}>
+                <FileText className="h-4 w-4" aria-hidden="true" />
+                Terms of service
               </Link>
             </li>
           </ul>
-        </div>
+        </nav>
 
-        {/* Col 5: Contact */}
-        <div>
-          <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-3">Contact</h4>
-          <address className="not-italic">
-            <ul className="space-y-2 text-xs">
-              <li>
-                <a href="mailto:support@edurag.tech" className="hover:text-white transition">
-                  <span className="block text-slate-400">Support</span>
-                  <span>support@edurag.tech</span>
-                </a>
-              </li>
-              <li>
-                <a href="mailto:privacy@edurag.tech" className="hover:text-white transition">
-                  <span className="block text-slate-400">Privacy inquiries</span>
-                  <span>privacy@edurag.tech</span>
-                </a>
-              </li>
-            </ul>
-          </address>
-        </div>
+        <address className="not-italic">
+          <h2 className={headingClass}>Contact</h2>
+          <p className="mb-4 text-sm leading-6 text-slate-400">
+            Get in touch for product support or privacy questions.
+          </p>
+          <ul className="space-y-4">
+            <li>
+              <a
+                href="mailto:support@edurag.tech"
+                className="group inline-flex items-start gap-3 no-underline"
+              >
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" aria-hidden="true" />
+                <span>
+                  <span className="block text-xs text-slate-500">Support</span>
+                  <span className={`${linkClass} break-all`}>support@edurag.tech</span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a
+                href="mailto:privacy@edurag.tech"
+                className="group inline-flex items-start gap-3 no-underline"
+              >
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" aria-hidden="true" />
+                <span>
+                  <span className="block text-xs text-slate-500">Privacy</span>
+                  <span className={`${linkClass} break-all`}>privacy@edurag.tech</span>
+                </span>
+              </a>
+            </li>
+          </ul>
+        </address>
       </div>
 
-      {/* Bottom Bar */}
-      <div className="max-w-7xl mx-auto border-t border-slate-800/80 pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-        <p>EduRAG © 2026. All rights reserved.</p>
-        <p className="flex items-center gap-1">
-          <span>Enterprise Academic AI & Learning Intelligence</span>
-        </p>
+      <div className="mt-10 flex flex-col gap-3 border-t border-slate-800 pt-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+        <p>© {new Date().getFullYear()} EduRAG Scholar. All rights reserved.</p>
+        <p>Built to support independent learning.</p>
       </div>
-    </footer>
-  );
-};
+    </div>
+  </footer>
+);
