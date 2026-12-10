@@ -418,7 +418,7 @@ export const ProfessorLectureStudio: React.FC<ProfessorStudioProps> = ({
       console.debug("Quick slide fetch skipped:", re);
     }
 
-    setLectureLoadingStage("Synthesizing deep theoretical mechanics & lecture syllabus...");
+    setLectureLoadingStage("Preparing a lesson from your course materials...");
 
     // 2. Fetch the deep masterclass expansion from backend with timeout & retry
     const controller = new AbortController();
@@ -925,14 +925,14 @@ export const ProfessorLectureStudio: React.FC<ProfessorStudioProps> = ({
                   ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-emerald-500/30 animate-pulse border border-emerald-400/50"
                   : "border border-indigo-500/40 bg-indigo-950/70 hover:bg-indigo-900/90 text-indigo-300"
               }`}
-              title="Autonomous real-time oral teaching with hands-free Q&A and 1-2 min auto-pacing"
+              title="Listen to the lesson and ask questions during playback"
             >
               <Radio className={`h-4 w-4 ${isLiveTeachingMode ? "text-white" : "text-emerald-400"}`} />
               <span className="hidden sm:inline">
-                {isLiveTeachingMode ? "Live Audio Professor: ON" : "🎙️ Live Audio Professor"}
+                {isLiveTeachingMode ? "Live audio: On" : "Live audio"}
               </span>
               <span className="sm:hidden">
-                {isLiveTeachingMode ? "Live Audio: ON" : "🎙️ Live Audio"}
+                {isLiveTeachingMode ? "Live audio: On" : "Live audio"}
               </span>
             </button>
 

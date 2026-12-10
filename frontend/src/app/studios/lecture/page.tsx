@@ -84,7 +84,7 @@ function LectureStudioContent() {
           </select>
         </div>
         <span className="text-[11px] text-slate-400 hidden sm:inline">
-          Autonomous Professor Voice Studio • High-Yield Notes & Slides
+          Guided audio and text lessons from course materials
         </span>
       </div>
 

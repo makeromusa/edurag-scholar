@@ -148,7 +148,7 @@ export const AssignmentStudioModal: React.FC<AssignmentStudioModalProps> = ({
       ]);
       setRefinementInput("");
     } catch (e: any) {
-      alert(e.message || "Failed to synthesize assignment solution.");
+      alert(e.message || "Failed to create the assignment explanation.");
     } finally {
       setIsSynthesizing(false);
     }
@@ -373,12 +373,12 @@ export const AssignmentStudioModal: React.FC<AssignmentStudioModalProps> = ({
                 {isSynthesizing ? (
                   <>
                     <RefreshCw className="h-4 w-4 animate-spin text-white" />
-                    <span>Synthesizing Grounded Solution...</span>
+                    <span>Preparing explanation...</span>
                   </>
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4 text-white" />
-                    <span>Synthesize Solution & Diagrams</span>
+                    <span>Create explanation & diagrams</span>
                   </>
                 )}
               </button>
@@ -470,7 +470,7 @@ export const AssignmentStudioModal: React.FC<AssignmentStudioModalProps> = ({
                   </div>
                   <h3 className="text-sm font-bold text-slate-200">Assignment Studio Ready</h3>
                   <p className="mt-1 max-w-md text-xs text-slate-400 leading-relaxed">
-                    Paste your assignment question on the left or attach a PDF/screenshot. EduRAG will synthesize a course-grounded derivation, generate technical diagrams (DFDs/ERDs), and provide submission-ready exports.
+                    Paste a question or attach a document to work through a structured explanation, relevant diagrams, and study notes based on the selected course.
                   </p>
                 </div>
               ) : activeTab === "solution" ? (

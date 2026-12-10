@@ -197,11 +197,11 @@ export default function Home() {
     {
       icon: <PenLine size={22} />,
       iconClass: "icon-blue",
-      badge: "AI Graded",
+      badge: "Course materials",
       badgeClass: "badge-core",
       title: "Assignment & Homework Studio",
-      desc: "Step-by-step working, algebraic simplification, proof structuring, and architectural diagrams — all grounded in your course slides.",
-      cta: "Launch Assignment Solver",
+      desc: "Work through questions with structured explanations and examples based on your course materials.",
+      cta: "Open assignment support",
       href: `/studios/assignment?unit=${encodeURIComponent(selectedUnit)}`,
     },
     {
@@ -210,44 +210,44 @@ export default function Home() {
       badge: "Past Papers",
       badgeClass: "badge-new",
       title: "Past Exam Questions & Trends",
-      desc: "Topic recurrence predictions, compulsory Section A forecasts, and 4-part lecturer marking schemes — from your verified past papers only.",
+      desc: "Review topics and question formats found in past papers uploaded for your unit.",
       cta: "Explore Exam Trends",
       href: `/studios/exam-trends?unit=${encodeURIComponent(selectedUnit)}`,
     },
     {
       icon: <FileCheck2 size={22} />,
       iconClass: "icon-indigo",
-      badge: "70 Marks",
+      badge: "Practice",
       badgeClass: "badge-core",
-      title: "Timed Mock Exam Simulator",
-      desc: "Sit full 70-mark exams with Section A & B, submit answers, and receive instant grading with model answers.",
-      cta: "Start Timed Exam",
+      title: "Mock Exam Builder",
+      desc: "Create a practice paper informed by course notes and relevant past CATs or exams.",
+      cta: "Build a practice paper",
       href: `/studios/exam-simulator?unit=${encodeURIComponent(selectedUnit)}`,
     },
     {
       icon: <Volume2 size={22} />,
       iconClass: "icon-amber",
-      badge: "Live Audio",
+      badge: "Audio and text",
       badgeClass: "badge-core",
       title: "Oral Masterclass Studio",
-      desc: "Listen to spoken professor lectures from your slides with live voice interjection to ask questions hands-free.",
-      cta: "Enter Lecture Studio",
+      desc: "Study course slides through guided explanations, audio playback, and follow-up questions.",
+      cta: "Open lecture studio",
       href: `/studios/lecture?unit=${encodeURIComponent(selectedUnit)}`,
     },
     {
       icon: <FolderOpen size={22} />,
       iconClass: "icon-rose",
-      badge: "Knowledge Base",
+      badge: "Course library",
       badgeClass: "badge-core",
       title: "Curriculum Knowledge Vault",
-      desc: "Explore verified syllabus outlines, course slide topics, and past examination rubrics indexed in your AI brain.",
+      desc: "Browse notes, slide topics, and past examination papers organized by course unit.",
       cta: "Explore Knowledge Vault",
       href: `/vault?unit=${encodeURIComponent(selectedUnit)}`,
     },
     {
       icon: <Brain size={22} />,
       iconClass: "icon-violet",
-      badge: "SM-2 Algorithm",
+      badge: "Spaced review",
       badgeClass: "badge-core",
       title: "Active Recall Flashcards",
       desc: "Reinforce high-yield exam definitions, formulas, and facts into long-term memory using spaced repetition.",
@@ -294,7 +294,7 @@ export default function Home() {
                     Scholar
                   </span>
                 </h1>
-                <small className="d-none d-sm-block">Academic AI Copilot</small>
+                <small className="d-none d-sm-block">Course-based study tools</small>
               </div>
             </Link>
 
@@ -347,10 +347,10 @@ export default function Home() {
 
             {/* Nav links — desktop */}
             <nav className="d-none d-lg-flex align-items-center gap-1 nav-links-desktop">
-              <Link href="/copilot" className="nav-link-pill text-decoration-none">Copilot</Link>
-              <Link href="/vault" className="nav-link-pill text-decoration-none">Vault</Link>
-              <Link href="/studios/exam-simulator" className="nav-link-pill text-decoration-none">Exams</Link>
-              <Link href="/studios/lecture" className="nav-link-pill text-decoration-none">Masterclass</Link>
+              <Link href="/copilot" className="nav-link-pill text-decoration-none">Study assistant</Link>
+              <Link href="/vault" className="nav-link-pill text-decoration-none">Course library</Link>
+              <Link href="/studios/exam-simulator" className="nav-link-pill text-decoration-none">Practice papers</Link>
+              <Link href="/studios/lecture" className="nav-link-pill text-decoration-none">Lecture studio</Link>
               <Link href="/flashcards" className="nav-link-pill text-decoration-none">Flashcards</Link>
               {hasAdminAccess && (
                 <Link href="/admin" className="nav-link-pill text-decoration-none">Admin</Link>
@@ -483,31 +483,31 @@ export default function Home() {
             </div>
             <div className="d-flex flex-column gap-1">
               <Link href="/copilot" className="nav-link-pill text-decoration-none text-start d-block" onClick={() => setIsMobileNavOpen(false)}>
-                💬 AI Academic Copilot
+                Study assistant
               </Link>
               <Link href="/studios/lecture" className="nav-link-pill text-decoration-none text-start d-block" onClick={() => setIsMobileNavOpen(false)}>
-                🎙️ Oral Masterclass Studio
+                Lecture studio
               </Link>
               <Link href="/studios/exam-simulator" className="nav-link-pill text-decoration-none text-start d-block" onClick={() => setIsMobileNavOpen(false)}>
-                📝 Timed Mock Exams
+                Practice papers
               </Link>
               <Link href="/studios/assignment" className="nav-link-pill text-decoration-none text-start d-block" onClick={() => setIsMobileNavOpen(false)}>
-                ✏️ Assignment Solver Studio
+                Assignment support
               </Link>
               <Link href="/vault" className="nav-link-pill text-decoration-none text-start d-block" onClick={() => setIsMobileNavOpen(false)}>
-                📁 Curriculum Knowledge Vault
+                Course library
               </Link>
               <Link href="/flashcards" className="nav-link-pill text-decoration-none text-start d-block" onClick={() => setIsMobileNavOpen(false)}>
-                🧠 Active Recall Flashcards
+                Flashcards
               </Link>
               <Link href="/studios/exam-trends" className="nav-link-pill text-decoration-none text-start d-block" onClick={() => setIsMobileNavOpen(false)}>
-                📊 Past Exam Trends
+                Past paper review
               </Link>
               <button className="nav-link-pill btn border-0 bg-transparent text-start" onClick={() => { handleOpenUpload(); setIsMobileNavOpen(false); }}>
-                ☁️ Upload Material
+                Upload material
               </button>
               <button className="nav-link-pill btn border-0 bg-transparent text-start" onClick={() => { setIsRequestUnitOpen(true); setIsMobileNavOpen(false); }}>
-                ➕ Request New Unit
+                Request a unit
               </button>
             </div>
           </div>
@@ -525,47 +525,46 @@ export default function Home() {
             <div className="col-lg-6">
               <div className="hero-eyebrow">
                 <span className="live-dot"></span>
-                AI-Powered · Course-Isolated · Zero Hallucination
+                Course-based study workspace
               </div>
               <h1 className="hero-title">
-                Your Academic<br />
-                AI Copilot for<br />
-                <span className="accent">University Success</span>
+                Make more of<br />
+                your course<br />
+                <span className="accent">materials.</span>
               </h1>
               <p className="hero-subtitle">
-                Strictly grounded in your course materials — lecture slides, past papers, and revision notes.
-                Every answer, exam trend, and explanation traced to verified sources.
+                Organize notes, explore difficult concepts, practise assessment questions, and review with
+                tools built around the materials for your course.
               </p>
               <div className="d-flex flex-wrap gap-3">
                 <button
                   className="hero-cta-primary"
                   onClick={() => document.getElementById("workstation-section")?.scrollIntoView({ behavior: "smooth" })}
                 >
-                  <MessageSquare size={16} /> Ask Your Copilot
+                  <MessageSquare size={16} /> Open study workspace
                 </button>
                 <button className="hero-cta-secondary" onClick={handleOpenUpload}>
-                  <UploadCloud size={16} /> Upload Your Notes
+                  <UploadCloud size={16} /> Add course materials
                 </button>
               </div>
               <div className="hero-badges">
-                <div className="hero-badge"><CheckCircle2 size={12} /> 7 Course Units</div>
-                <div className="hero-badge"><Shield size={12} /> Source-Verified Only</div>
-                <div className="hero-badge"><Zap size={12} /> Instant Grading</div>
-                <div className="hero-badge"><Star size={12} /> SM-2 Spaced Repetition</div>
+                <div className="hero-badge"><BookOpen size={12} /> Notes and past papers</div>
+                <div className="hero-badge"><MessageSquare size={12} /> Guided explanations</div>
+                <div className="hero-badge"><Brain size={12} /> Flashcard review</div>
               </div>
             </div>
 
             {/* Right col — active unit card */}
             <div className="col-lg-6 hero-illustration">
               <div className="hero-card">
-                <div className="hero-card-title">📌 Active Course Unit</div>
+                <div className="hero-card-title">Selected course</div>
                 <div className="hero-unit-chip">
                   <BookOpen size={12} /> {currentUnit.code}
                 </div>
-                <h3 style={{ color: "#fff", fontFamily: "var(--heading-font)", fontWeight: 700, fontSize: "1.1rem", marginBottom: 6 }}>
+                <h3 style={{ color: "var(--heading-color)", fontFamily: "var(--heading-font)", fontWeight: 700, fontSize: "1.1rem", marginBottom: 6 }}>
                   {currentUnit.name}
                 </h3>
-                <p style={{ color: "#adc4e8", fontSize: 13, marginBottom: 16 }}>
+                <p style={{ color: "#667085", fontSize: 13, marginBottom: 16 }}>
                   Lecturer: {currentUnit.lecturer} · Venue: {currentUnit.venue}
                 </p>
 
@@ -574,10 +573,10 @@ export default function Home() {
                   <button
                     onClick={() => setIsExamSimulatorOpen(true)}
                     style={{
-                      background: "rgba(37,99,235,0.25)",
-                      border: "1px solid rgba(37,99,235,0.4)",
-                      borderRadius: 8,
-                      color: "#93c5fd",
+                      background: "#eff4f8",
+                      border: "1px solid #d8e3ed",
+                      borderRadius: 6,
+                      color: "#315f85",
                       fontSize: 11,
                       fontWeight: 700,
                       padding: "6px 12px",
@@ -593,10 +592,10 @@ export default function Home() {
                   <button
                     onClick={() => handleOpenProfessor()}
                     style={{
-                      background: "rgba(245,158,11,0.2)",
-                      border: "1px solid rgba(245,158,11,0.3)",
-                      borderRadius: 8,
-                      color: "#fcd34d",
+                      background: "#f2f4f7",
+                      border: "1px solid #e4e7ec",
+                      borderRadius: 6,
+                      color: "#475467",
                       fontSize: 11,
                       fontWeight: 700,
                       padding: "6px 12px",
@@ -612,10 +611,10 @@ export default function Home() {
                   <button
                     onClick={() => setIsFlashcardsOpen(true)}
                     style={{
-                      background: "rgba(139,92,246,0.2)",
-                      border: "1px solid rgba(139,92,246,0.3)",
-                      borderRadius: 8,
-                      color: "#c4b5fd",
+                      background: "#f2f4f7",
+                      border: "1px solid #e4e7ec",
+                      borderRadius: 6,
+                      color: "#475467",
                       fontSize: 11,
                       fontWeight: 700,
                       padding: "6px 12px",
@@ -630,52 +629,12 @@ export default function Home() {
                   </button>
                 </div>
 
-                <div className="hero-stat-row">
-                  <div className="hero-stat">
-                    <span className="hero-stat-num">7+</span>
-                    <span className="hero-stat-label">Course Units</span>
-                  </div>
-                  <div className="hero-stat">
-                    <span className="hero-stat-num">120+</span>
-                    <span className="hero-stat-label">Pages Indexed</span>
-                  </div>
-                  <div className="hero-stat">
-                    <span className="hero-stat-num">6</span>
-                    <span className="hero-stat-label">AI Studios</span>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-
-      {/* ═══════════════════════════════════════════════════
-          SECTION 3 — STATS BAR
-      ═══════════════════════════════════════════════════ */}
-      <section className="stats-section">
-        <div className="container">
-          <div className="row g-0 align-items-center">
-            <div className="col-6 col-md-3 stat-card">
-              <span className="stat-number">7</span>
-              <span className="stat-label">Course Units</span>
-            </div>
-            <div className="col-6 col-md-3 stat-card">
-              <span className="stat-number">120+</span>
-              <span className="stat-label">Documents Indexed</span>
-            </div>
-            <div className="col-6 col-md-3 stat-card">
-              <span className="stat-number">6</span>
-              <span className="stat-label">AI-Powered Studios</span>
-            </div>
-            <div className="col-6 col-md-3 stat-card">
-              <span className="stat-number">0%</span>
-              <span className="stat-label">Hallucination Rate</span>
-            </div>
-          </div>
-        </div>
-      </section>
 
 
       {/* ═══════════════════════════════════════════════════
@@ -684,11 +643,10 @@ export default function Home() {
       <section className="studios-section">
         <div className="container">
           <div className="section-header">
-            <span className="section-label">AI-Powered Learning Studios</span>
-            <h2>Everything You Need to Excel</h2>
+            <span className="section-label">Study tools</span>
+            <h2>Support for your coursework</h2>
             <p>
-              Six purpose-built academic tools, each strictly grounded in your uploaded course materials.
-              No internet guessing — only verified source content.
+              Work with course notes, review past papers, build practice questions, and revisit key concepts.
             </p>
           </div>
           <div className="row g-4">
@@ -738,28 +696,28 @@ export default function Home() {
       <section className="why-section">
         <div className="container">
           <div className="section-header">
-            <span className="section-label">Why EduRAG Scholar</span>
-            <h2>Built for Serious Academic Work</h2>
-            <p>Not a generic AI chatbot. A precision academic copilot locked to your course content.</p>
+            <span className="section-label">Our approach</span>
+            <h2>Study with your course in context</h2>
+            <p>Keep course materials, practice activities, and revision tools together in one workspace.</p>
           </div>
           <div className="row g-4 align-items-stretch">
             {/* Left — blue box */}
             <div className="col-lg-4">
               <div className="why-box">
-                <h3>Strictly Grounded Intelligence</h3>
+                <h3>Course-based study</h3>
                 <p>
-                  Every response is generated exclusively from your uploaded course materials.
-                  Past papers, lecture slides, and revision notes — no external internet content.
+                  Select a unit and use its notes and uploaded assessments as context for study and practice.
+                  Review important explanations against the original materials.
                 </p>
                 <div style={{ marginTop: 20 }}>
                   {[
-                    "Course-isolated per unit — no cross-contamination",
-                    "Every claim traced to a source document and page",
-                    "Exam trends drawn only from your verified past papers",
+                    "Choose the unit relevant to your question",
+                    "Open source documents while studying",
+                    "Use past papers to guide practice",
                   ].map((pt, i) => (
                     <div key={i} style={{ display: "flex", gap: 10, marginBottom: 10, alignItems: "flex-start" }}>
-                      <CheckCircle2 size={15} style={{ color: "#93c5fd", flexShrink: 0, marginTop: 2 }} />
-                      <span style={{ fontSize: 13.5, color: "rgba(255,255,255,0.85)" }}>{pt}</span>
+                      <CheckCircle2 size={15} style={{ color: "var(--accent-color)", flexShrink: 0, marginTop: 2 }} />
+                      <span style={{ fontSize: 13.5, color: "#475467" }}>{pt}</span>
                     </div>
                   ))}
                 </div>
@@ -775,18 +733,18 @@ export default function Home() {
                 {[
                   {
                     icon: <Shield size={28} />,
-                    title: "Zero Hallucination Guarantee",
-                    desc: "If a topic is not in your uploaded materials, the system says so explicitly. No fabricated answers.",
+                    title: "Course materials",
+                    desc: "Keep lecture notes, reference documents, and uploaded assessments organized by unit.",
                   },
                   {
                     icon: <Clock size={28} />,
-                    title: "Exam-Ready in Minutes",
-                    desc: "Past paper trend analysis, mock exams, and spaced-repetition flashcards — purpose-built for exam preparation.",
+                    title: "Practice and review",
+                    desc: "Use practice papers, revision questions, and flashcards to revisit course concepts.",
                   },
                   {
                     icon: <Layers size={28} />,
-                    title: "Multi-Studio Learning",
-                    desc: "Switch between AI chat, voice lectures, written assignments, and flashcards — all from one platform.",
+                    title: "Flexible study formats",
+                    desc: "Choose written explanations, audio lessons, flashcards, or question practice.",
                   },
                 ].map((fb, i) => (
                   <div key={i} className="col-sm-6 col-lg-4">
@@ -810,11 +768,10 @@ export default function Home() {
       <section id="workstation-section" className="workstation-section">
         <div className="container">
           <div className="section-header">
-            <span className="section-label">Interactive Workstation</span>
-            <h2>Ask Your AI Academic Copilot</h2>
+            <span className="section-label">Course workspace</span>
+            <h2>Ask about your course</h2>
             <p>
-              Chat with your course materials. Attach past papers, ask step-by-step questions,
-              and get source-cited answers from your verified lecture content.
+              Ask questions, attach a past paper, or share a diagram for a course-aware explanation.
             </p>
           </div>
           <div className="workstation-wrapper">

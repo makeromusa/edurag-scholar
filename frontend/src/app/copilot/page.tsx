@@ -159,8 +159,8 @@ function CopilotContent() {
 export default function DedicatedCopilotPage() {
   return (
     <AuthGuard
-      featureName="Autonomous Academic Copilot"
-      description="Access to real-time syllabus-grounded chat, past paper citations, and multimodal homework help requires student authentication."
+      featureName="Study assistant"
+      description="Sign in to ask questions about course materials and use the study workspace."
     >
       <Suspense fallback={<div className="h-screen w-full flex items-center justify-center bg-slate-50 text-slate-600 text-xs font-semibold">Loading Copilot...</div>}>
         <CopilotContent />

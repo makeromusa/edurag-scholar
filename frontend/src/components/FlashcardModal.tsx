@@ -157,7 +157,7 @@ export const FlashcardModal: React.FC<FlashcardModalProps> = ({
             className="flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-500 disabled:opacity-50"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>{isGenerating ? "Synthesizing..." : "Generate 5 Cards"}</span>
+            <span>{isGenerating ? "Creating cards..." : "Generate 5 Cards"}</span>
           </button>
         </form>
 

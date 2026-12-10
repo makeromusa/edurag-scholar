@@ -83,7 +83,7 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({
                 <li>Isolated course vector memory for all enrolled units</li>
                 <li>Live professor oral lectures & audio voice interjection</li>
                 <li>Timed university examination simulations & auto-marking</li>
-                <li>Daily 3 AM autonomous abstractor study briefings</li>
+                <li>Daily study notes and revision prompts</li>
               </ul>
             </div>
 
