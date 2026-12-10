@@ -23,7 +23,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectUnit, onOpenVault, onOpe
 
   return (
     <footer className="w-full border-t border-slate-800 bg-[#070b14] text-slate-400 py-8 px-4 sm:px-8 mt-auto shrink-0 z-20">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 mb-8">
         {/* Col 1: Brand & University Identity */}
         <div className="md:col-span-1 space-y-3">
           <div className="flex items-center gap-2 text-white">
@@ -116,12 +116,28 @@ export const Footer: React.FC<FooterProps> = ({ onSelectUnit, onOpenVault, onOpe
                 <span>Academic Fair Use & Terms</span>
               </Link>
             </li>
-            <li>
-              <a href="mailto:support@edurag.tech" className="hover:text-white transition">
-                Contact: support@edurag.tech
-              </a>
-            </li>
           </ul>
+        </div>
+
+        {/* Col 5: Contact */}
+        <div>
+          <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-3">Contact</h4>
+          <address className="not-italic">
+            <ul className="space-y-2 text-xs">
+              <li>
+                <a href="mailto:support@edurag.tech" className="hover:text-white transition">
+                  <span className="block text-slate-400">Support</span>
+                  <span>support@edurag.tech</span>
+                </a>
+              </li>
+              <li>
+                <a href="mailto:privacy@edurag.tech" className="hover:text-white transition">
+                  <span className="block text-slate-400">Privacy inquiries</span>
+                  <span>privacy@edurag.tech</span>
+                </a>
+              </li>
+            </ul>
+          </address>
         </div>
       </div>
 
