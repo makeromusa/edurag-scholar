@@ -82,6 +82,12 @@ export default function TermsOfServicePage() {
             <p className="text-xs text-slate-500">
               Last updated: October 2026. EduRAG Scholar • Academic AI & Learning Intelligence.
             </p>
+            <p className="mt-2 text-xs text-slate-500">
+              For support, contact{" "}
+              <a href="mailto:support@edurag.tech" className="text-blue-400 hover:text-blue-300">
+                support@edurag.tech
+              </a>.
+            </p>
           </section>
         </div>
       </main>

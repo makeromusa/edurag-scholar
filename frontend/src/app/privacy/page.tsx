@@ -90,7 +90,11 @@ export default function PrivacyPolicyPage() {
 
           <section className="border-t border-slate-800 pt-6">
             <p className="text-xs text-slate-500">
-              For privacy inquiries, contact the platform maintainer at: <span className="text-blue-400">makeromusa17@gmail.com</span> or the platform data governance desk.
+              For privacy inquiries, contact the platform maintainer at:{" "}
+              <a href="mailto:privacy@edurag.tech" className="text-blue-400 hover:text-blue-300">
+                privacy@edurag.tech
+              </a>{" "}
+              or the platform data governance desk.
             </p>
           </section>
         </div>
