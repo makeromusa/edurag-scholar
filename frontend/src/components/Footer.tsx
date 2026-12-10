@@ -116,6 +116,11 @@ export const Footer: React.FC<FooterProps> = ({ onSelectUnit, onOpenVault, onOpe
                 <span>Academic Fair Use & Terms</span>
               </Link>
             </li>
+            <li>
+              <a href="mailto:support@edurag.tech" className="hover:text-white transition">
+                Contact: support@edurag.tech
+              </a>
+            </li>
           </ul>
         </div>
       </div>
