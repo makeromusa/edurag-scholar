@@ -26,6 +26,14 @@ from app.services.spaced_repetition import calculate_sm2_review
 from app.services.professor_service import professor_service, PEDAGOGICAL_STAGES
 from app.services.professor_course_service import professor_course_service
 from app.services.professor_voice_service import professor_voice_service
+from app.services.exam_generation_quality import (
+    classify_assessment_document,
+    extract_exam_question_texts,
+    find_duplicate_question_pairs,
+    is_cat_assessment,
+    select_assessment_documents,
+    validate_exam_data,
+)
 from app.ingestion.extractor import extract_document_pages
 from app.ingestion.chunker import chunk_extracted_pages
 from app.ingestion.embedder import embedding_service
@@ -953,9 +961,7 @@ LIVE_EXAM_REGISTRY: Dict[str, Any] = {}
 @router.post("/mock-exams/generate")
 async def generate_mock_exam(payload: MockExamGenerateRequest, authorization: Optional[str] = Header(None)):
     """
-    Generates a full, complete, syllabus-grounded UoN exam paper with optional complete model answers
-    formatted in structured JSON for both interactive UI and instant high-res PDF generation.
-    Guaranteed zero-downtime execution.
+    Generates a unit-grounded paper using matching assessment samples and indexed course notes.
     """
     user = get_user_from_header(authorization)
     if not user:
@@ -963,189 +969,302 @@ async def generate_mock_exam(payload: MockExamGenerateRequest, authorization: Op
             status_code=401,
             detail="Authentication required to generate mock exams. Please sign in."
         )
-    import uuid
+
+    exam_type = payload.exam_type or "Final Examination"
+    difficulty = payload.difficulty or "University Standard Exam"
     client = get_supabase_admin_client()
     try:
         unit_res = client.table("units").select("name, lecturer").eq("code", payload.unit_code).execute()
-        unit_name = unit_res.data[0]["name"] if unit_res.data else "Computer Science"
-        lecturer = unit_res.data[0]["lecturer"] if unit_res.data else "Chief Examiner"
-    except Exception:
-        unit_name = "Computer Science"
-        lecturer = "Chief Examiner"
+        unit = unit_res.data[0] if unit_res.data else {}
+        unit_name = unit.get("name") or payload.unit_code
+        lecturer = unit.get("lecturer") or "Course Lecturer"
 
-    # Fetch real uploaded past exams / CAT samples FIRST, then syllabus notes from Supabase
-    sample_exam_context = ""
-    syllabus_context = ""
-    try:
         docs_res = client.table("documents").select("id, title, category").eq("unit_code", payload.unit_code).execute()
         all_docs = docs_res.data or []
-        exam_doc_ids = [
-            d["id"] for d in all_docs
-            if (d.get("category") == "exam") or any(
-                kw in (d.get("title") or "").lower()
-                for kw in ["exam", "cat", "past", "sample", "paper", "test", "quiz", "assignment"]
+        is_cat = is_cat_assessment(exam_type)
+        selected_assessment_docs = select_assessment_documents(all_docs, requested_cat=is_cat)
+        selected_assessment_ids = [document["id"] for document, _ in selected_assessment_docs if document.get("id")]
+        all_assessment_ids = {
+            document["id"]
+            for document in all_docs
+            if document.get("id")
+            and (
+                str(document.get("category") or "").lower() == "exam"
+                or classify_assessment_document(document)
             )
-        ]
+        }
+        documents_by_id = {str(document.get("id")): document for document in all_docs if document.get("id")}
 
-        if exam_doc_ids:
+        sample_exam_context = ""
+        assessment_samples_used = 0
+        matching_samples_used = 0
+        if selected_assessment_ids:
             exam_chunks_res = (
                 client.table("document_chunks")
                 .select("content, page_number, document_id")
                 .eq("unit_code", payload.unit_code)
-                .in_("document_id", exam_doc_ids)
-                .limit(12)
+                .in_("document_id", selected_assessment_ids)
+                .order("document_id")
+                .order("page_number")
+                .limit(80)
                 .execute()
             )
-            for idx, c in enumerate(exam_chunks_res.data or []):
-                sample_exam_context += f"\n[UPLOADED SAMPLE/PAST PAPER {idx+1} (p.{c.get('page_number', 1)})]\n{(c.get('content') or '')[:1200]}\n"
+            chunks_by_document: Dict[str, List[Dict[str, Any]]] = {}
+            for chunk in exam_chunks_res.data or []:
+                chunks_by_document.setdefault(str(chunk.get("document_id")), []).append(chunk)
 
-        notes_res = client.table("document_chunks").select("content, page_number, document_id").eq("unit_code", payload.unit_code).limit(12).execute()
-        for idx, c in enumerate((notes_res.data or [])[:8]):
-            if c.get("document_id") in exam_doc_ids:
-                continue
-            syllabus_context += f"\n[COURSE NOTES {idx+1} (p.{c.get('page_number', 1)})]\n{(c.get('content') or '')[:600]}\n"
-    except Exception as ce:
-        logger.warning(f"Could not load syllabus/sample context for exam simulation: {ce}")
+            for document, kind in selected_assessment_docs:
+                document_id = str(document.get("id"))
+                paper_chunks = chunks_by_document.get(document_id, [])
+                if not paper_chunks:
+                    continue
+                title = document.get("title") or "Uploaded assessment paper"
+                paper_text = []
+                paper_budget = 5200
+                for chunk in paper_chunks[:8]:
+                    content = str(chunk.get("content") or "").strip()
+                    if not content or paper_budget <= 0:
+                        continue
+                    excerpt = content[:min(900, paper_budget)]
+                    paper_text.append(
+                        f"[Page {chunk.get('page_number') or 1}]\n{excerpt}"
+                    )
+                    paper_budget -= len(excerpt)
+                if paper_text:
+                    sample_exam_context += (
+                        f"\n[UNIT {kind.upper()} SAMPLE: {title}]\n"
+                        + "\n\n".join(paper_text)
+                        + "\n"
+                    )
+                    assessment_samples_used += 1
+                    if kind == ("cat" if is_cat else "exam"):
+                        matching_samples_used += 1
 
-    is_cat = any(term in payload.exam_type.lower() for term in ["cat", "continuous assessment"])
+        notes_doc_ids = [
+            document["id"]
+            for document in all_docs
+            if document.get("id") and document["id"] not in all_assessment_ids
+        ]
+        syllabus_context = ""
+        notes_chunks_used = 0
+        if notes_doc_ids:
+            notes_res = (
+                client.table("document_chunks")
+                .select("content, page_number, document_id")
+                .eq("unit_code", payload.unit_code)
+                .in_("document_id", notes_doc_ids)
+                .order("document_id")
+                .order("page_number")
+                .limit(80)
+                .execute()
+            )
+            available_note_chunks = [
+                chunk for chunk in (notes_res.data or [])
+                if str(chunk.get("content") or "").strip()
+            ]
+            if len(available_note_chunks) > 12:
+                note_indexes = [
+                    round(index * (len(available_note_chunks) - 1) / 11)
+                    for index in range(12)
+                ]
+                available_note_chunks = [available_note_chunks[index] for index in note_indexes]
+            notes_budget = 7600
+            for chunk in available_note_chunks:
+                content = str(chunk.get("content") or "").strip()
+                if not content or notes_budget <= 0:
+                    continue
+                excerpt = content[:min(850, notes_budget)]
+                document = documents_by_id.get(str(chunk.get("document_id")), {})
+                title = document.get("title") or "Course notes"
+                syllabus_context += (
+                    f"\n[COURSE NOTES: {title}, page {chunk.get('page_number') or 1}]\n"
+                    f"{excerpt}\n"
+                )
+                notes_budget -= len(excerpt)
+                notes_chunks_used += 1
+                if notes_chunks_used >= 12:
+                    break
+
+        if not syllabus_context.strip():
+            raise HTTPException(
+                status_code=422,
+                detail=f"No indexed course notes were found for {payload.unit_code}. Upload or index this unit's notes before generating a grounded paper."
+            )
+    except HTTPException:
+        raise
+    except Exception as context_error:
+        logger.exception("Could not load unit materials for exam simulation")
+        raise HTTPException(
+            status_code=503,
+            detail="Course materials could not be loaded right now. Please try again shortly."
+        ) from context_error
+
     target_total_marks = 50 if is_cat else 100
     target_time = "1 HOUR 30 MINUTES" if is_cat else "2 HOURS"
-    is_math = any(term in payload.unit_code.lower() for term in ["sma", "calculus", "math", "algebra"])
-
-    calc_instruction = """
-CRITICAL CALCULUS & MATHEMATICS MARKING SCHEME REQUIREMENTS (NO SUMMARIES):
-For EVERY calculation, derivative, limit, series, or integral question, 'model_answer' MUST be an exhaustive, step-by-step full-mark working:
-1. State the exact governing formula, theorem, or integration rule explicitly at the start (e.g., Integration by Parts: $$\\int u \\, dv = uv - \\int v \\, du$$).
-2. For substitution or integration by parts: declare every variable explicitly (e.g., Let $u = ...$, $dv = ... \\implies du = ...$, $v = ...$).
-3. Write EVERY intermediate algebraic, trigonometric, and simplification step line-by-line. NEVER skip steps or give a summary answer.
-4. For definite integrals, show explicit limit substitution $[F(b) - F(a)]$ before computing the final exact value.
-5. Indefinite integrals MUST include $+ C$.
-6. Double-check every sign, coefficient, and power before writing the final answer.
-""" if is_math else """
-CRITICAL FULL-MARK SOLUTION REQUIREMENTS (NO SUMMARIES):
-- NEVER output brief 1-2 line summaries for 'model_answer'.
-- Every 'model_answer' MUST provide complete, step-by-step technical working, definitions, calculations, edge cases, and marking-point depth proportional to the question's marks (e.g., an 8-mark question requires an exhaustive multi-step solution worth 8 distinct marking points).
-"""
-
-    structure_instruction = (
-        "- This is a **CAT (Continuous Assessment Test)** out of **EXACTLY 50 MARKS**.\n"
-        "- Follow the uploaded CAT sample's structure/style if provided above; otherwise set 3 questions: QUESTION ONE (Compulsory — 20 Marks across 3–4 sub-questions) and QUESTION TWO & QUESTION THREE (15 Marks each, or 2 electives where student answers Q1 + any 1, or all 3 totaling 50 Marks — state clear instructions matching the 50-mark total).\n"
-        "- Every sub-question MUST have realistic varying marks (e.g. 3, 4, 5, 6, 7, 8 marks) that sum EXACTLY to each question's `total_marks`."
-        if is_cat else
-        "- This is a **University Final Examination** out of **EXACTLY 100 MARKS**.\n"
-        "- Follow the uploaded past exam sample's exact structure, section layout, question style, and mark distribution if provided above; otherwise set 4 or 5 questions totaling **100 MARKS** for the student to answer (e.g., QUESTION ONE Compulsory = 40 Marks across 5–6 sub-questions, and QUESTIONS TWO, THREE, FOUR = 30 Marks each where the student answers Question ONE and any TWO other questions: 40 + 30 + 30 = 100 Marks).\n"
-        "- Every sub-question MUST have realistic varying marks (e.g. 4, 5, 6, 7, 8, 10 marks) that sum EXACTLY to each question's `total_marks`."
+    requested_sample_kind = "CAT" if is_cat else "final examination"
+    matching_sample_instruction = (
+        f"Matching {requested_sample_kind} samples are available. Follow their actual marks, duration, question count, "
+        "section arrangement, compulsory/elective rules, and mark distribution. If multiple papers disagree, follow "
+        "the most consistent recent pattern."
+        if matching_samples_used else
+        f"No matching {requested_sample_kind} paper was found. Use the other assessment samples only for course phrasing "
+        "and depth, not for marks or structure. Use the fallback total of {target_total_marks} marks and {target_time}."
+        if assessment_samples_used else
+        f"No past assessment sample was found. Use the fallback total of {target_total_marks} marks and {target_time}."
     )
 
-    sys_inst = (
-        f"You are the senior University Chief Examiner for [{payload.unit_code}: {unit_name}]. "
-        f"Lecturer: {lecturer}. Assessment Type: {payload.exam_type} ({target_total_marks} Marks).\n"
-        "CRITICAL EXAM DESIGN & MARKING RULES:\n"
-        f"{structure_instruction}\n"
-        "- MIRROR UPLOADED SAMPLES: If uploaded past papers / CAT samples are provided, closely match their exact style of phrasing, question depth, mathematical notation, and mark breakdown—do NOT invent generic textbook fluff.\n"
-        "- Format ALL mathematical formulas, equations, and calculations in clean KaTeX-compatible LaTeX: wrap display formulas in '$$ ... $$' on their own lines and inline math/variables in '$ ... $'. Never output raw unwrapped LaTeX or wrap formulas in backticks.\n"
-        f"{calc_instruction}"
-        "Strict rule: You MUST output pure JSON only (no markdown code blocks, no backticks, no commentary)."
+    previous_questions: List[str] = []
+    previous_papers_considered = 0
+    recent_papers: List[Dict[str, Any]] = []
+    try:
+        exam_collection = get_mock_exams_collection()
+        recent_papers = await exam_collection.find(
+            {"unit_code": payload.unit_code, "created_by": user.get("id")}
+        ).sort("created_at", -1).limit(4).to_list(length=4)
+    except Exception as history_error:
+        logger.warning("Could not load recent generated-paper history for novelty checks: %s", history_error)
+    known_paper_ids = {str(paper.get("_id")) for paper in recent_papers if paper.get("_id")}
+    recent_papers.extend(
+        paper
+        for paper in LIVE_EXAM_REGISTRY.values()
+        if paper.get("unit_code") == payload.unit_code
+        and paper.get("created_by") == user.get("id")
+        and (not paper.get("_id") or str(paper.get("_id")) not in known_paper_ids)
     )
+    for paper in recent_papers:
+        prior_questions = extract_exam_question_texts(paper.get("exam_data") or {})
+        if prior_questions:
+            previous_papers_considered += 1
+            previous_questions.extend(prior_questions)
+    previous_questions = previous_questions[-40:]
 
-    user_p = f"""Set a complete {payload.exam_type} ({target_total_marks} Marks) for {payload.unit_code}: {unit_name}.
-Difficulty / Caliber: {payload.difficulty}
+    previous_question_context = "\n".join(
+        f"- {question[:320]}" for question in previous_questions[-24:]
+    ) or "No prior generated questions are available."
+    sample_context = sample_exam_context.strip() or "No relevant uploaded assessment papers were found."
 
-UPLOADED SAMPLE / PAST EXAM PAPERS TO MIRROR IN STRUCTURE, QUESTION STYLE & MARKS:
-{sample_exam_context if sample_exam_context.strip() else "No sample past paper uploaded yet—use strict University of Nairobi examination format."}
+    sys_inst = f"""You are an experienced university examiner for [{payload.unit_code}: {unit_name}].
+Course lecturer: {lecturer}. Assessment type: {exam_type}.
 
-COURSE NOTES & SYLLABUS TOPICS TO TEST:
-{syllabus_context if syllabus_context.strip() else f"Prescribed University syllabus for {payload.unit_code}: {unit_name}."}
+ASSESSMENT DESIGN:
+- {matching_sample_instruction}
+- Use the indexed course notes as the authoritative source of examinable content. Do not invent topics outside those notes.
+- Use the uploaded papers to learn this unit's local phrasing, depth, notation, section conventions, and marks. Do not copy any question verbatim.
+- Cover distinct syllabus outcomes across the paper. Questions may be related, but each main question must test a different concept, application, or cognitive task.
+- Avoid repeated prompts, paraphrases, and repeated answer patterns within this paper and against the recent-question list. Mix suitable recall, explanation, application, analysis, comparison, evaluation, and quantitative work according to the discipline and actual notes; do not force question types that do not fit.
+- Each question's sub-question marks must add up exactly to that question's total_marks. Marks across selectable questions may exceed the paper total only when the instructions clearly describe optional questions.
+- When answers are requested, provide accurate, mark-proportionate marking points. Show complete intermediate work for calculations and evidence/reasoning for essays or applied questions. Do not invent citations; refer only to the supplied note or paper titles/pages.
+- Format equations in KaTeX-compatible LaTeX where useful. Do not add code unless the course notes make programming or implementation directly relevant.
+- Return only a valid JSON object: no markdown fences or commentary."""
 
-Return a valid JSON object with EXACTLY this structure:
-{{
-  "unit_code": "{payload.unit_code}",
-  "unit_name": "{unit_name}",
-  "academic_year": "2025/2026",
-  "semester": "FIRST SEMESTER",
-  "time_allowed": "{target_time}",
-  "total_marks": {target_total_marks},
-  "instructions": "{'Answer ALL questions (Total: 50 Marks).' if is_cat else 'Answer Question ONE (Compulsory - 40 Marks) and any other TWO questions (30 Marks each). Total: 100 Marks.'}",
-  "questions": [
-    {{
-      "question_number": "QUESTION ONE",
-      "is_compulsory": true,
-      "total_marks": {20 if is_cat else 40},
-      "stem": "Compulsory section matching uploaded sample style.",
-      "sub_questions": [
-        {{
-          "label": "a)",
-          "text": "First sub-question grounded in course syllabus and mirroring uploaded sample style...",
-          "marks": {4 if is_cat else 6},
-          "model_answer": "Exhaustive step-by-step full-mark solution (NEVER a summary)...",
-          "citation": "{payload.unit_code} Lecture Notes & Past Paper"
-        }}
-      ]
-    }}
-  ]
-}}
+    user_prompt_base = f"""Create a fresh, realistic {exam_type} for {payload.unit_code}: {unit_name}.
+Difficulty: {difficulty}
+Include model answers: {str(payload.include_answers).lower()}
+
+UNIT-SPECIFIC ASSESSMENT SAMPLES:
+{sample_context}
+
+INDEXED COURSE NOTES (prioritize these topics and terminology):
+{syllabus_context}
+
+RECENT PAPERS GENERATED FOR THIS STUDENT — DO NOT REPEAT OR PARAPHRASE THESE QUESTIONS:
+{previous_question_context}
+
+Return JSON with these fields and types:
+- unit_code, unit_name, academic_year, semester, time_allowed, instructions: strings
+- total_marks: positive number matching the selected paper format
+- questions: non-empty array of objects with question_number (string), is_compulsory (boolean),
+  total_marks (positive number), stem (string), and sub_questions (non-empty array)
+- each sub-question must have label (string), text (string), marks (positive number), and citation (string)
+- include model_answer (string) only when requested; otherwise omit model_answer
+
+The paper must be complete, internally consistent, grounded in the notes, and materially different from every listed recent question.
 """
-    try:
-        raw_response = await rag_router.generate_text(sys_inst, user_p, max_tokens=7000)
-    except Exception as ai_err:
-        logger.warning(f"RAG router generate_text failed: {ai_err}, using native Gemini fallback")
-        from app.core.native_client import generate_gemini_content
-        raw_response = generate_gemini_content(sys_inst, user_p)
 
-    clean_json = raw_response.strip()
-    if clean_json.startswith("```json"):
-        clean_json = clean_json[7:]
-    if clean_json.startswith("```"):
-        clean_json = clean_json[3:]
-    if clean_json.endswith("```"):
-        clean_json = clean_json[:-3]
-    clean_json = clean_json.strip()
+    exam_data: Optional[Dict[str, Any]] = None
+    final_errors: List[str] = []
+    for attempt in range(2):
+        feedback = ""
+        if final_errors:
+            feedback = (
+                "\n\nCORRECTION REQUIRED: Your previous draft did not pass quality checks:\n- "
+                + "\n- ".join(final_errors)
+                + "\nGenerate a fully corrected, distinct paper. Do not explain the correction."
+            )
+        try:
+            raw_response = await rag_router.generate_text(
+                sys_inst,
+                user_prompt_base + feedback,
+                max_tokens=7000
+            )
+        except Exception as ai_error:
+            logger.warning("RAG exam generation failed; trying native Gemini fallback: %s", ai_error)
+            try:
+                from app.core.native_client import generate_gemini_content
+                raw_response = generate_gemini_content(sys_inst, user_prompt_base + feedback)
+            except Exception as fallback_error:
+                logger.exception("All exam generation providers failed")
+                raise HTTPException(
+                    status_code=502,
+                    detail="The exam generation service is temporarily unavailable. Please try again."
+                ) from fallback_error
 
-    try:
-        exam_data = json.loads(clean_json)
-    except Exception as e:
-        logger.warning(f"Could not parse exam JSON: {e}. Fallback to structured text wrap.")
-        exam_data = {
-            "unit_code": payload.unit_code,
-            "unit_name": unit_name,
-            "academic_year": "2025/2026",
-            "semester": "FIRST SEMESTER",
-            "time_allowed": "2 HOURS",
-            "instructions": "Answer Question ONE and any other TWO questions.",
-            "questions": [
-                {
-                    "question_number": "QUESTION ONE",
-                    "is_compulsory": True,
-                    "total_marks": 30,
-                    "stem": "Full Examination Paper",
-                    "sub_questions": [
-                        {
-                            "label": "a)",
-                            "text": raw_response[:300],
-                            "marks": 15,
-                            "model_answer": "Refer to complete course slides.",
-                            "citation": payload.unit_code
-                        },
-                        {
-                            "label": "b)",
-                            "text": "Discuss the primary theoretical trade-offs in this unit.",
-                            "marks": 15,
-                            "model_answer": "Key trade-offs include memory vs latency and complexity vs maintainability.",
-                            "citation": payload.unit_code
-                        }
-                    ]
-                }
-            ]
-        }
+        clean_json = str(raw_response or "").strip()
+        if clean_json.startswith("```"):
+            clean_json = clean_json[3:].strip()
+            if clean_json.lower().startswith("json"):
+                clean_json = clean_json[4:].strip()
+            if clean_json.endswith("```"):
+                clean_json = clean_json[:-3].strip()
+        try:
+            candidate = json.loads(clean_json.strip())
+        except (TypeError, ValueError) as parse_error:
+            final_errors = ["The response was not valid JSON."]
+            logger.warning("Exam generator returned invalid JSON: %s", parse_error)
+            continue
+
+        final_errors = validate_exam_data(
+            candidate,
+            payload.unit_code,
+            payload.include_answers,
+            expected_total_marks=None if matching_samples_used else target_total_marks,
+        )
+        if not final_errors:
+            duplicate_errors = find_duplicate_question_pairs(candidate, previous_questions)
+            final_errors.extend(duplicate_errors)
+        if not final_errors:
+            exam_data = candidate
+            break
+
+    if exam_data is None:
+        logger.warning("Exam generation failed structural or novelty validation: %s", final_errors)
+        raise HTTPException(
+            status_code=502,
+            detail="A complete, distinct paper could not be generated. Please retry; no partial paper was saved."
+        )
+
+    exam_data["unit_name"] = unit_name
+    if not payload.include_answers:
+        for question in exam_data.get("questions", []):
+            for sub_question in question.get("sub_questions", []):
+                sub_question.pop("model_answer", None)
+    generation_meta = {
+        "assessment_samples_used": assessment_samples_used,
+        "matching_assessment_samples_used": matching_samples_used,
+        "course_note_chunks_used": notes_chunks_used,
+        "previous_papers_considered": previous_papers_considered,
+    }
 
     # Store exam in in-memory registry and MongoDB
     exam_id_str = str(uuid.uuid4())
     doc = {
         "_id": exam_id_str,
         "unit_code": payload.unit_code,
-        "difficulty": payload.difficulty,
-        "exam_type": payload.exam_type,
+        "difficulty": difficulty,
+        "exam_type": exam_type,
         "exam_data": exam_data,
+        "generation_meta": generation_meta,
+        "created_by": user.get("id"),
         "created_at": datetime.now(timezone.utc).isoformat(),
         "is_completed": False
     }
