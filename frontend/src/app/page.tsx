@@ -49,6 +49,7 @@ import { DocumentPipelinesModal } from "@/components/DocumentPipelinesModal";
 import { AssignmentStudioModal } from "@/components/AssignmentStudioModal";
 import { RequestUnitModal } from "@/components/RequestUnitModal";
 import { OnboardingModal } from "@/components/OnboardingModal";
+import { Footer } from "@/components/Footer";
 import { useAuth } from "@/lib/AuthContext";
 
 const DEFAULT_UNITS: Unit[] = [
@@ -897,118 +898,11 @@ export default function Home() {
       </section>
 
 
-      {/* ═══════════════════════════════════════════════════
-          SECTION 9 — FOOTER
-      ═══════════════════════════════════════════════════ */}
-      <footer className="edurag-footer">
-        <div className="container">
-          <div className="row g-4">
-            <div className="col-lg-4 footer-brand">
-              <span className="footer-logo-text">Edu<span>RAG</span> Scholar</span>
-              <p>
-                Autonomous academic copilot — grounded in your verified course materials.
-                Built for university scholars who demand accuracy and depth.
-              </p>
-              <div className="d-flex gap-2 mt-3">
-                <span
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 700,
-                    background: "rgba(37,99,235,0.2)",
-                    color: "#93c5fd",
-                    border: "1px solid rgba(37,99,235,0.3)",
-                    borderRadius: 50,
-                    padding: "3px 10px",
-                    fontFamily: "var(--nav-font)",
-                    textTransform: "uppercase",
-                    letterSpacing: 0.5,
-                  }}
-                >
-                  HLIS Protected
-                </span>
-                <span
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 700,
-                    background: "rgba(16,185,129,0.15)",
-                    color: "#34d399",
-                    border: "1px solid rgba(16,185,129,0.25)",
-                    borderRadius: 50,
-                    padding: "3px 10px",
-                    fontFamily: "var(--nav-font)",
-                    textTransform: "uppercase",
-                    letterSpacing: 0.5,
-                  }}
-                >
-                  Source-Verified
-                </span>
-              </div>
-            </div>
-            <div className="col-6 col-lg-2">
-              <h4>Year 2 Units</h4>
-              {DEFAULT_UNITS.map((u) => (
-                <button
-                  key={u.code}
-                  className="d-block border-0 bg-transparent text-start p-0 mb-1"
-                  style={{ color: "#94a3b8", fontSize: 13, cursor: "pointer", fontFamily: "var(--nav-font)", transition: "color 0.2s" }}
-                  onClick={() => setSelectedUnit(u.code)}
-                  onMouseEnter={(e) => ((e.target as HTMLElement).style.color = "#93c5fd")}
-                  onMouseLeave={(e) => ((e.target as HTMLElement).style.color = "#94a3b8")}
-                >
-                  {u.code}
-                </button>
-              ))}
-            </div>
-            <div className="col-6 col-lg-3">
-              <h4>Academic Vault & Tools</h4>
-              {[
-                { label: "Knowledge-Based Systems", code: "SCS 3205" },
-                { label: "Calculus II", code: "SMA 2114" },
-                { label: "Computer Networks", code: "CSC 3211" },
-              ].map((it) => (
-                <button
-                  key={it.code}
-                  className="d-block border-0 bg-transparent text-start p-0 mb-1"
-                  style={{ color: "#94a3b8", fontSize: 13, cursor: "pointer", fontFamily: "var(--nav-font)", transition: "color 0.2s" }}
-                  onClick={() => setSelectedUnit(it.code)}
-                  onMouseEnter={(e) => ((e.target as HTMLElement).style.color = "#93c5fd")}
-                  onMouseLeave={(e) => ((e.target as HTMLElement).style.color = "#94a3b8")}
-                >
-                  {it.label}
-                </button>
-              ))}
-              <button
-                className="d-block border-0 bg-transparent text-start p-0 mb-1 mt-2"
-                style={{ color: "#93c5fd", fontSize: 13, cursor: "pointer", fontFamily: "var(--nav-font)", fontWeight: 600 }}
-                onClick={() => setIsVaultOpen(true)}
-              >
-                Explore Knowledge Vault →
-              </button>
-              <button
-                className="d-block border-0 bg-transparent text-start p-0"
-                style={{ color: "#93c5fd", fontSize: 13, cursor: "pointer", fontFamily: "var(--nav-font)", fontWeight: 600 }}
-                onClick={() => setIsOnboardingOpen(true)}
-              >
-                Restart Onboarding Tour →
-              </button>
-            </div>
-            <div className="col-6 col-lg-3">
-              <h4>Legal & Governance</h4>
-              <a href="/privacy" style={{ display: "block", marginBottom: 6 }}>Student Privacy Policy</a>
-              <a href="/terms" style={{ display: "block", marginBottom: 6 }}>Academic Fair Use & Terms</a>
-              <span style={{ display: "block", fontSize: 11, color: "#64748b" }}>Audited for Kenya DPA 2019</span>
-            </div>
-          </div>
-        </div>
-        <div className="footer-bottom">
-          <div className="container d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2">
-            <span>© EduRAG {new Date().getFullYear()}. All rights reserved.</span>
-            <span style={{ fontFamily: "var(--nav-font)", fontSize: 11, color: "#4a6080" }}>
-              Enterprise Academic AI & Learning Intelligence
-            </span>
-          </div>
-        </div>
-      </footer>
+      <Footer
+        onSelectUnit={setSelectedUnit}
+        onOpenVault={() => setIsVaultOpen(true)}
+        onOpenOnboarding={() => setIsOnboardingOpen(true)}
+      />
 
 
       {/* ═══════════════════════════════════════════════════
