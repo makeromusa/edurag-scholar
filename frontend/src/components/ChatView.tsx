@@ -775,7 +775,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               <Sparkles className="h-4 w-4" />
             </div>
             <span className="animate-pulse">
-              Synthesizing response from {unitCode} lecture notes & verified materials...
+              Preparing a response using {unitCode} course materials...
             </span>
           </div>
         )}

@@ -57,23 +57,23 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const slides = [
     {
       badge: "Step 1 of 4 • Course Ecosystem",
-      title: "Your Course-Isolated University Copilot",
+      title: "Your course workspace",
       subtitle:
-        "Engineered specifically for university scholars. Strict course boundaries guarantee zero cross-talk between units.",
+        "Keep materials and study work organized around your university courses.",
       icon: <GraduationCap className="h-7 w-7 text-blue-400" />,
       features: [
         "Pre-indexed curriculum units: Differential & Integral Calculus (SMA 2114), Operating Systems (SCS 3207), Systems Analysis (SCS 3201), Software Engineering (SCS 3209), and Computer Networks (CSC 3211).",
         "Add Any Custom Unit: Click '+ Add Unit' in the sidebar to request or enroll in courses from any Kenyan university or department.",
-        "Strict Grounding: Answers are restricted to your actual lecturer notes, slide decks, and prescribed university textbooks.",
+        "Course-aware study tools can use uploaded notes, slides, and other available materials as references.",
       ],
       color: "from-blue-600/20 to-indigo-600/10",
       border: "border-blue-500/30",
     },
     {
       badge: "Step 2 of 4 • Assignment & Calculus Studio",
-      title: "Step-by-Step Calculus & Assignment Solver",
+      title: "Work through challenging problems",
       subtitle:
-        "Tackle rigorous problem sets, derivatives, integrals, and architecture diagrams with zero hallucinations.",
+        "Use structured explanations and diagrams to support your course work.",
       icon: <Compass className="h-7 w-7 text-amber-400" />,
       features: [
         "Calculus Line-by-Line Working: State theorems, substitution variables (u, dv), intermediate algebra, and bounds without skipped steps.",
@@ -85,28 +85,28 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     },
     {
       badge: "Step 3 of 4 • Document Vault & Slide Citations",
-      title: "Upload Slide Decks & Real Exam Archives",
+      title: "Organize course documents",
       subtitle:
-        "Directly upload PowerPoint decks (.pptx), PDF handouts, or past exams and verify facts with clickable citations.",
+        "Add lecture slides, PDF handouts, and past assessments to your course library.",
       icon: <BookOpen className="h-7 w-7 text-emerald-400" />,
       features: [
         "Upload Course Materials: Drag-and-drop lecture slides or exam papers; our background OCR engine splits and indexes them in real-time.",
-        "Click-to-Jump Citations: Every AI response includes clickable slide badges [Slide 14] jumping straight to the original lecture page.",
+        "Review source references alongside study responses when they are available.",
         "Centralized Vault: Filter past papers and syllabus notes by year, category, and unit code with built-in PDF viewer.",
       ],
       color: "from-emerald-600/20 to-teal-600/10",
       border: "border-emerald-500/30",
     },
     {
-      badge: "Step 4 of 4 • Abstractor & Mock Exams",
-      title: "Daily Study Dossier & Timed Mock Exams",
+      badge: "Step 4 of 4 • Revision & Practice",
+      title: "Review and practise",
       subtitle:
-        "Never cram the night before an exam again. Autonomous daily revision synchronized with your syllabus.",
+        "Use revision prompts and practice papers to prepare for assessments.",
       icon: <Sunrise className="h-7 w-7 text-purple-400" />,
       features: [
-        "The 3 AM Abstractor: Delivers a structured morning dossier with Today's Mission, 5-Min Active Recall Drill, and Examiner Traps.",
-        "Exam Trend Predictor: Analyzes recurring themes across past papers to reveal compulsory Section A questions.",
-        "Timed Mock Exam Simulator: Synthesizes realistic 70-mark university final exams with automated lecturer grading and feedback.",
+        "Daily study notes and recall prompts help you review course topics.",
+        "Explore themes across available past papers as one input to your revision.",
+        "Create practice papers informed by course materials and matching assessments when available.",
       ],
       color: "from-purple-600/20 to-pink-600/10",
       border: "border-purple-500/30",

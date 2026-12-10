@@ -95,7 +95,7 @@ export const DailyMissionCard: React.FC<DailyMissionProps> = ({
                   <Sunrise className="h-3.5 w-3.5" />
                 </div>
                 <span className="text-xs font-bold text-sky-400 uppercase tracking-wide">
-                  Autonomous Abstractor Dossier
+                  Daily study notes
                 </span>
               </div>
               <button
@@ -106,7 +106,7 @@ export const DailyMissionCard: React.FC<DailyMissionProps> = ({
                 <RefreshCw
                   className={`h-2.5 w-2.5 ${isTriggering ? "animate-spin text-blue-400" : ""}`}
                 />
-                <span>{isTriggering ? "Synthesizing..." : "Sync"}</span>
+                <span>{isTriggering ? "Updating..." : "Refresh"}</span>
               </button>
             </div>
             <div className="max-h-[380px] overflow-y-auto pr-1">
@@ -128,11 +128,11 @@ export const DailyMissionCard: React.FC<DailyMissionProps> = ({
         <div>
           <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 px-2.5 py-0.5 text-[10px] font-bold text-blue-400 uppercase tracking-wider mb-1.5">
             <Sparkles className="h-3 w-3" />
-            <span>Autonomous Abstractor</span>
+            <span>Daily study notes</span>
           </div>
           <h3 className="text-sm font-bold text-white">Daily Study Dossier Locked</h3>
           <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto leading-relaxed">
-            Today&apos;s 3 AM autonomous abstractor notes, active recall drills, and high-probability exam gotchas are reserved for registered university scholars.
+            Review study notes and recall prompts based on your course materials after signing in.
           </p>
         </div>
         <div className="pt-1">
@@ -182,13 +182,13 @@ export const DailyMissionCard: React.FC<DailyMissionProps> = ({
             onClick={handleTriggerNow}
             disabled={isTriggering}
             className="flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-800/80 hover:bg-slate-700 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:text-white transition disabled:opacity-50"
-            title="Re-run 3 AM Abstractor to refresh today's revision dossier"
+            title="Refresh today's study notes"
           >
             <RefreshCw
               className={`h-3 w-3 ${isTriggering ? "animate-spin text-blue-400" : "text-slate-400"}`}
             />
             <span className="hidden sm:inline">
-              {isTriggering ? "Synthesizing..." : "Sync Notes"}
+              {isTriggering ? "Updating..." : "Refresh notes"}
             </span>
           </button>
           <button
@@ -219,7 +219,7 @@ export const DailyMissionCard: React.FC<DailyMissionProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-200 leading-relaxed font-medium">
-                Focus on high-probability examination principles and syllabus definitions.
+                Review key principles and definitions from the syllabus.
               </p>
             </div>
 

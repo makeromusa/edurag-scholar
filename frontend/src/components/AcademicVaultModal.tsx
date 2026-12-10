@@ -156,7 +156,7 @@ export const AcademicVaultModal: React.FC<AcademicVaultModalProps> = ({
               </span>
             </h2>
             <p className="text-xs text-slate-400">
-              Verified syllabus outlines, course slide topics, and past examination rubrics indexed in your AI brain
+              Browse course notes, slide topics, and uploaded past papers for this unit.
             </p>
           </div>
         </div>
@@ -422,11 +422,11 @@ export const AcademicVaultModal: React.FC<AcademicVaultModalProps> = ({
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h4 className="text-xs font-bold text-emerald-300">Verified Knowledge Asset</h4>
-                      <span className="rounded bg-emerald-500/20 text-emerald-400 text-[10px] px-1.5 py-0.5 font-semibold">Active RAG Indexed</span>
+                      <h4 className="text-xs font-bold text-emerald-300">Indexed course document</h4>
+                      <span className="rounded bg-emerald-500/20 text-emerald-400 text-[10px] px-1.5 py-0.5 font-semibold">Available for study</span>
                     </div>
                     <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                      This academic document has been synthesized into EduRAG&apos;s high-dimensional vector space. Its concepts, definitions, and examination questions are continuously referenced across all AI studios.
+                      This document is available as course material. Use it as a reference while reviewing concepts and practice questions.
                     </p>
                   </div>
                 </div>

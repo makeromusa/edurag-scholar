@@ -84,7 +84,7 @@ export const RevisionQAModal: React.FC<RevisionQAModalProps> = ({
         }),
       });
 
-      if (!res.ok) throw new Error("Failed to synthesize revision QA");
+      if (!res.ok) throw new Error("Failed to create a revision response");
       const data = await res.json();
       if (data.qa_data) {
         setQaResult(data.qa_data);
@@ -152,14 +152,11 @@ export const RevisionQAModal: React.FC<RevisionQAModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
-                  Intelligent Revision Q&A Companion
+                  Revision questions
                 </h2>
-                <span className="rounded-full bg-blue-500/20 border border-blue-500/30 px-2 py-0.5 text-[10px] font-bold text-blue-400 uppercase tracking-wider">
-                  Split Question-Answer Synthesizer
-                </span>
               </div>
               <p className="text-[11px] text-slate-400">
-                Feed any revision or past paper question. EduRAG answers as expected using notes and automatically generates a companion Q&A document + PDF.
+                Enter a revision or past-paper question to create a course-aware explanation and an optional downloadable study document.
               </p>
             </div>
           </div>
@@ -271,12 +268,12 @@ export const RevisionQAModal: React.FC<RevisionQAModalProps> = ({
                 {isSynthesizing ? (
                   <>
                     <RefreshCw className="h-4 w-4 animate-spin" />
-                    <span>Synthesizing Expected Model Answer...</span>
+                    <span>Preparing response...</span>
                   </>
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4" />
-                    <span>Answer as Expected & Generate Companion PDF</span>
+                    <span>Create study response & PDF</span>
                   </>
                 )}
               </button>
@@ -390,7 +387,7 @@ export const RevisionQAModal: React.FC<RevisionQAModalProps> = ({
                 </div>
                 <h3 className="text-base font-bold text-white">No Revision Question Evaluated Yet</h3>
                 <p className="text-xs text-slate-400 max-w-md mt-1">
-                  Paste any revision question on the left panel. EduRAG will analyze your unit's notes, generate the exact expected model answer, outline the marking scheme, and compile a side-by-side downloadable PDF compendium.
+                  Paste a revision question to generate a study explanation based on the selected unit's notes. Review the result against your course sources.
                 </p>
               </div>
             )}
@@ -414,7 +411,7 @@ export const RevisionQAModal: React.FC<RevisionQAModalProps> = ({
             </Link>
             <div className="h-4 w-[1px] bg-slate-700 hidden sm:block" />
             <span className="text-xs text-slate-400 font-medium hidden sm:inline">
-              Revision Q&A Synthesizer
+              Revision questions
             </span>
           </div>
         </header>

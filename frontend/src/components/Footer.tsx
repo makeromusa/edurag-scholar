@@ -28,31 +28,27 @@ const units = [
 ];
 
 const linkClass =
-  "text-sm text-slate-400 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-400";
-const headingClass = "mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-white";
+  "text-sm text-slate-600 transition-colors hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700";
+const headingClass = "mb-4 text-xs font-semibold uppercase tracking-[0.1em] text-slate-900";
 
 export const Footer: React.FC<FooterProps> = ({
   onSelectUnit,
   onOpenVault,
   onOpenOnboarding,
 }) => (
-  <footer className="w-full border-t border-slate-800 bg-[#070b14] text-slate-300">
+  <footer className="w-full border-t border-slate-200 bg-white text-slate-700">
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-8 lg:py-14">
       <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-5">
         <section aria-label="About EduRAG Scholar">
-          <Link href="/" className="mb-4 inline-flex items-center gap-3 text-white no-underline">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-600/15 text-blue-300">
+          <Link href="/" className="mb-4 inline-flex items-center gap-3 text-slate-900 no-underline">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700">
               <GraduationCap className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="text-base font-semibold tracking-tight">EduRAG Scholar</span>
           </Link>
-          <p className="max-w-xs text-sm leading-6 text-slate-400">
+          <p className="max-w-xs text-sm leading-6 text-slate-600">
             An academic study platform for exploring course materials, practicing questions, and
             preparing with confidence.
-          </p>
-          <p className="mt-4 inline-flex items-center gap-2 text-xs text-slate-500">
-            <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-            Privacy-conscious academic tools
           </p>
         </section>
 
@@ -67,7 +63,7 @@ export const Footer: React.FC<FooterProps> = ({
                     onClick={() => onSelectUnit(unit.code)}
                     className={`${linkClass} text-left`}
                   >
-                    <span className="font-medium text-slate-300">{unit.code}</span>
+                    <span className="font-medium text-slate-700">{unit.code}</span>
                     <span className="text-slate-500"> · {unit.name}</span>
                   </button>
                 ) : (
@@ -75,7 +71,7 @@ export const Footer: React.FC<FooterProps> = ({
                     href={`/vault?unit=${encodeURIComponent(unit.code)}`}
                     className={`${linkClass} no-underline`}
                   >
-                    <span className="font-medium text-slate-300">{unit.code}</span>
+                    <span className="font-medium text-slate-700">{unit.code}</span>
                     <span className="text-slate-500"> · {unit.name}</span>
                   </Link>
                 )}
@@ -147,18 +143,19 @@ export const Footer: React.FC<FooterProps> = ({
 
         <address className="not-italic">
           <h2 className={headingClass}>Contact</h2>
-          <p className="mb-4 text-sm leading-6 text-slate-400">
+          <p className="mb-4 text-sm leading-6 text-slate-600">
             Get in touch for product support or privacy questions.
           </p>
           <ul className="space-y-4">
             <li>
               <a
                 href="mailto:support@edurag.tech"
+                aria-label="Email support at support@edurag.tech"
                 className="group inline-flex items-start gap-3 no-underline"
               >
-                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" aria-hidden="true" />
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" aria-hidden="true" />
                 <span>
-                  <span className="block text-xs text-slate-500">Support</span>
+                  <span className="block text-xs font-medium text-slate-500">Support</span>
                   <span className={`${linkClass} break-all`}>support@edurag.tech</span>
                 </span>
               </a>
@@ -166,11 +163,12 @@ export const Footer: React.FC<FooterProps> = ({
             <li>
               <a
                 href="mailto:privacy@edurag.tech"
+                aria-label="Email privacy support at privacy@edurag.tech"
                 className="group inline-flex items-start gap-3 no-underline"
               >
-                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" aria-hidden="true" />
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" aria-hidden="true" />
                 <span>
-                  <span className="block text-xs text-slate-500">Privacy</span>
+                  <span className="block text-xs font-medium text-slate-500">Privacy</span>
                   <span className={`${linkClass} break-all`}>privacy@edurag.tech</span>
                 </span>
               </a>
@@ -179,7 +177,7 @@ export const Footer: React.FC<FooterProps> = ({
         </address>
       </div>
 
-      <div className="mt-10 flex flex-col gap-3 border-t border-slate-800 pt-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-10 flex flex-col gap-3 border-t border-slate-200 pt-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
         <p>© {new Date().getFullYear()} EduRAG Scholar. All rights reserved.</p>
         <p>Built to support independent learning.</p>
       </div>

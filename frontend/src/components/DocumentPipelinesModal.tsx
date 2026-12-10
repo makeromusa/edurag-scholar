@@ -362,14 +362,12 @@ export const DocumentPipelinesModal: React.FC<DocumentPipelinesModalProps> = ({
           {activeTab === "uon_simulate" && (
             <div className="max-w-2xl mx-auto space-y-6">
               <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4 text-xs text-emerald-200 leading-relaxed">
-                <p className="font-bold text-white mb-1">How Feature 2 Works:</p>
+                <p className="font-bold text-white mb-1">Practice paper process</p>
                 <ol className="list-decimal list-inside space-y-1 text-slate-300">
-                  <li>Submits exam generation request to the academic background engine.</li>
-                  <li>Automated exam workers process the syllabus asynchronously.</li>
-                  <li>Deep Knowledge Engine synthesizes full semester notes and historical university past papers.</li>
-                  <li>Outputs a realistic 70-mark university final paper with compulsory Section A and Section B.</li>
-                  <li>Compiles the formal academic examination template to a print-ready PDF.</li>
-                  <li>Real-time status updates activate your download button the moment it's finalized.</li>
+                  <li>Choose a course and request a practice paper.</li>
+                  <li>Available course notes and relevant past assessments inform the questions.</li>
+                  <li>The paper is prepared in the background and its status is shown here.</li>
+                  <li>Download the completed paper when it is ready.</li>
                 </ol>
               </div>
 
@@ -382,7 +380,7 @@ export const DocumentPipelinesModal: React.FC<DocumentPipelinesModalProps> = ({
                     University of Nairobi Examination Simulator
                   </h3>
                   <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
-                    Synthesizes a brand new, realistic examination paper for <b>{selectedUnit}</b> adhering strictly to university academic regulations.
+                    Creates a practice paper for <b>{selectedUnit}</b> using available course materials and assessment examples.
                   </p>
                 </div>
 

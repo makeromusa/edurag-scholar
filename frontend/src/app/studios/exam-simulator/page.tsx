@@ -82,7 +82,7 @@ function ExamSimulatorContent() {
           </select>
         </div>
         <span className="text-[11px] text-slate-400 hidden sm:inline">
-          Autonomous 70-Mark University Simulator • Section A & B Rubrics
+          Practice papers informed by course materials
         </span>
       </div>
 
@@ -103,7 +103,7 @@ export default function ExamSimulatorPage() {
   return (
     <AuthGuard
       featureName="Timed Exam Simulator Studio"
-      description="Timed 70-mark university mock examinations, marking scheme rubrics, and automated AI grading require student authentication."
+      description="Sign in to create practice papers using course notes and relevant uploaded assessments."
     >
       <Suspense fallback={<div className="min-h-screen bg-[#080c16] flex items-center justify-center text-white text-xs">Loading Exam Simulator...</div>}>
         <ExamSimulatorContent />
