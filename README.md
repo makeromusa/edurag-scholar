@@ -1,197 +1,142 @@
-<div align="center">
+# EduRAG Scholar
 
-# 🎓 EduRAG Scholar
-### *Course-Isolated Autonomous Academic AI Copilot & Studio Suite for University Scholars*
+EduRAG Scholar is a course-aware study platform built around University of Nairobi Computer Science materials. Students can organize notes and assessments by unit, ask questions with source references, and use focused tools for practice and revision.
 
-[![Production Live](https://img.shields.io/badge/Production-edurag.tech-0284c7?style=for-the-badge&logo=vercel)](https://www.edurag.tech)
-[![Backend Status](https://img.shields.io/badge/Backend-Azure%20App%20Service-0078d4?style=for-the-badge&logo=microsoftazure)](https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net/api/health)
-[![Next.js](https://img.shields.io/badge/Frontend-Next.js%2014-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
-[![FastAPI](https://img.shields.io/badge/API-FastAPI%20Python-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
-[![Supabase pgvector](https://img.shields.io/badge/Vector%20DB-Supabase%20pgvector-3ecf8e?style=for-the-badge&logo=supabase)](https://supabase.com/)
-[![MongoDB Atlas](https://img.shields.io/badge/NoSQL-MongoDB%20Atlas-47a248?style=for-the-badge&logo=mongodb)](https://www.mongodb.com/atlas)
+- **Live platform:** [www.edurag.tech](https://www.edurag.tech)
+- **Frontend:** Next.js 14, React 18, TypeScript
+- **Backend:** Python 3.11+, FastAPI
 
-<p align="center">
-  <b>EduRAG Scholar</b> is an authenticated, course-isolated academic AI workstation engineered for university STEM and Computer Science scholars. It pairs grounded lecture retrieval, slide-by-slide GPT masterclasses, timed 70-mark exam simulation, SM-2 flashcards, and native KaTeX mathematical typesetting into one unified platform.
-</p>
+## What it does
 
-[🌐 Live Platform](https://www.edurag.tech)
+- Organizes uploaded lecture materials, syllabi, and past assessments by course unit.
+- Extracts content from PDF, PowerPoint, and Word documents, with vision-based OCR fallback for scanned pages.
+- Retrieves unit-relevant material from Supabase pgvector and can include Tavily search when web search is enabled.
+- Presents source and slide references with AI-assisted explanations; generated responses should be checked against the original course materials.
+- Provides study chat, lecture explanations and audio, assignment and revision support, practice-paper generation, exam answer feedback, past-paper analysis, and SM-2 flashcards.
+- Provides a scheduled study briefing and authenticated administration tools for course units, users, and service configuration.
+- Stores authentication and protected course material with Supabase; chat, exam, and flashcard records are persisted through MongoDB Atlas.
 
-</div>
+Practice-paper structure is informed by the selected unit and available assessment examples; generated papers are not promised to match one fixed mark total or format.
 
----
+## Technology stack
 
-## 🏛️ System Architecture
+| Area | Technologies |
+|---|---|
+| Web application | Next.js 14, React 18, TypeScript, Tailwind CSS, Bootstrap |
+| API and services | Python, FastAPI, Pydantic, OpenAI SDK, SlowAPI |
+| Document processing and jobs | PyMuPDF, python-pptx, python-docx, Gemini vision OCR, APScheduler, SendGrid, ReportLab |
+| Retrieval and data | PostgreSQL, Supabase pgvector, Supabase Auth and Storage, MongoDB Atlas |
+| Models and search | Azure OpenAI, Google Gemini, optional xAI Grok, Tavily Search |
+| Study output and monitoring | React Markdown, KaTeX, Mermaid, edge-tts, optional Sentry |
+| Hosting and delivery | Vercel, Azure App Service, GitHub Actions |
+
+## Architecture
 
 ```mermaid
-flowchart TD
-    subgraph Clients ["💻 Next.js 14 Client (Vercel)"]
-        HOME["Campus Home & AI Copilot\n(/ • /copilot)"]
-        STUDIOS["Dedicated Academic Studios\n(Lecture • Exam Simulator • Trends • Assignment • Revision QA • Flashcards)"]
-        ADMIN["Executive Admin Portal\n(/admin/*)"]
-    end
-
-    subgraph API_Gateway ["🛡️ FastAPI Backend (Azure App Service)"]
-        ROUTER["FastAPI Application & Pipeline Routers"]
-        AUTH["Supabase JWT Bearer Auth Guard (401 Enforced)"]
-        LIMIT["SlowAPI Rate Limiter & Prompt Sanitizer"]
-    end
-
-    subgraph Intelligence ["🧠 Tri-Engine LLM & Search Routing"]
-        GPT["Azure OpenAI GPT-4.1-mini\n(Primary & Lecture Studio Engine + Direct OpenAI Fallback)"]
-        GEMINI["Google Gemini 3.5 Flash\n(Multimodal OCR & Fast Fallback)"]
-        GROK["xAI Grok + Tavily Search\n(Symbolic Math & Academic Web Fallback)"]
-    end
-
-    subgraph Data_Layer ["💾 Persistence & Vector Memory"]
-        PG["Supabase PostgreSQL + pgvector\n(Units • Slide Chunks • Timetables • Profiles)"]
-        MONGO["MongoDB Atlas\n(Transcripts • Mock Exams • Flashcards • Audit Logs)"]
-        STORAGE["Supabase Storage\n(Protected Course Materials)"]
-    end
-
-    HOME & STUDIOS & ADMIN --> ROUTER
-    ROUTER --> AUTH --> LIMIT
-    LIMIT --> PG & MONGO & STORAGE
-    LIMIT --> GPT & GEMINI & GROK
+flowchart LR
+    WEB["Next.js application"] --> API["FastAPI API"]
+    API --> AUTH["Supabase Auth"]
+    API --> RETRIEVAL["Unit-scoped retrieval"]
+    RETRIEVAL --> VECTOR["Supabase PostgreSQL + pgvector"]
+    API --> FILES["Supabase Storage"]
+    API --> RECORDS["MongoDB Atlas"]
+    API --> MODELS["Azure OpenAI / Gemini / optional xAI"]
+    API --> SEARCH["Tavily, when enabled"]
+    API --> OCR["Document extraction and vision OCR"]
 ```
 
----
+The application has seven pre-indexed UoN course units. Students can also request additional units:
 
-## ✨ Core Features & Studios
+| Unit | Course |
+|---|---|
+| SMA 2114 | Differential and Integral Calculus |
+| SCS 3201 | Systems Analysis and Design |
+| SCS 3203 | Computer Architecture |
+| SCS 3205 | Knowledge-Based Systems and Programming |
+| SCS 3207 | Operating Systems |
+| SCS 3209 | Software Engineering |
+| CSC 3211 | Computer Networks |
 
-### 1. 💬 Course-Isolated AI Copilot (`/copilot` & `/`)
-- **Strict Unit Isolation:** Queries are scoped strictly to the active unit code (`SCS 3203`, `SMA 2114`, etc.) via `pgvector` similarity search with keyword fallback and Tavily academic web augmentation when `deep_search` is enabled.
-- **Multimodal Attachments:** Upload images, screenshots, past paper PDFs, or `.docx` files directly in chat for grounded analysis.
-- **On-Demand Slide Citation Modal:** Clean, de-congested chat workspace with clickable `[Slide X]` citations that open a focused inspection overlay without cluttering the viewport.
+## Run locally
 
-### 2. 🎓 Professor Lecture Studio (`/studios/lecture`)
-- **GPT-Powered Slide-by-Slide Masterclasses:** Routed explicitly to **GPT (`gpt-4.1-mini`)** to unpack dense lecture slides into low-level mechanical explanations, memory/register diagrams, working code, and university examiner traps.
-- **Interactive Office Hours:** Ask follow-up doubts grounded in the active slide range.
-- **Audio Masterclass Synthesis:** Transforms written lecture breakdowns into spoken professor-style walkthroughs.
+### Requirements
 
-### 3. 📝 Timed Exam Simulator & Trends (`/studios/exam-simulator` & `/studios/exam-trends`)
-- **70-Mark University Exam Generator:** Synthesizes authentic Section A (30-mark compulsory) and Section B (20-mark elective) papers with realistic mark distributions and downloadable PDFs (questions-only or with model answers).
-- **Automated Rubric Grading:** Submit written exam answers for lecturer-style evaluation and score breakdowns.
-- **Exam Trend Predictor & Marking Scheme Solver:** Analyzes recurring past-paper themes and drafts mark-allocated model solutions.
+- Node.js 20 or later
+- Python 3.11 or later
+- Supabase project with Auth, Storage, PostgreSQL, and pgvector
+- MongoDB Atlas database
+- API credentials for the model and search providers you plan to use
 
-### 4. 🧭 Assignment & Revision Q&A Studios (`/studios/assignment` & `/studios/revision-qa`)
-- **Assignment Studio:** Multi-turn homework solver supporting PDF/image uploads, Mermaid architectural diagrams, and **PDF / DOCX export**.
-- **Revision Q&A Companion:** Generates structured model answers, point-by-point marking rubrics, and common lecturer pitfalls with downloadable PDF compendiums.
+### Frontend
 
-### 5. 🧠 Active Recall Flashcards (`/flashcards`)
-- **SuperMemo-2 (SM-2) Spaced Repetition:** Generates unit-specific exam cards with dedicated **Examiner's Trap** callouts and schedules reviews based on recall quality (`1/5` to `5/5`).
-
-### 6. 📐 Universal KaTeX Math & Diagram Engine
-- **Math Normalizer (`mathFormatter.ts`):** Automatically normalizes `\[...\]`, `\(...\)`, backtick-wrapped formulas, bare exponents (`2^14`), `log2(...)`, and unescaped architecture equations (`[ i = j \mod m ]`) while protecting fenced code blocks.
-- **Unified `AcademicMarkdown` Renderer:** Renders crisp light-mode and dark-mode KaTeX equation cards, GFM tables, syntax-highlighted code blocks, and **Mermaid** flow/sequence diagrams across **every** studio and chat view.
-
-### 7. 🌅 3 AM Autonomous Academic Abstractor & Secure Dossier Vault (`/vault`)
-- **Daily Study Briefing:** Authenticated dashboard card surfacing today's timetable mission, a 5-minute active recall drill, and unit-specific examiner traps.
-- **Secure Curriculum Dossier (`/vault`):** Organizes indexed syllabi, textbooks, and past-paper metadata cleanly without exposing raw downloadable PDF iframes publicly.
-
-### 8. 🛡️ Security, Authentication & Executive Admin Portal (`/admin/*`)
-- **End-to-End Auth Gates:** `AuthGuard`, `GlobalAuthModal`, and backend `401 Unauthorized` JWT verification protect uploads, AI copilot queries, abstractor briefings, exam generation, and assignment solving.
-- **Admin Operations Portal:** Real-time telemetry, unit approvals, user management, API key management, AI routing controls, and campus broadcasts (`/admin/overview`, `/admin/units`, `/admin/users`, `/admin/ai`, `/admin/api-keys`, `/admin/broadcasts`, `/admin/health`).
-
----
-
-## 🗂️ Pre-Indexed Curriculum Units
-
-| Unit Code | Course Title | Lecturer |
-|---|---|---|
-| `SMA 2114` | Differential and Integral Calculus | Dr. Okeyo |
-| `SCS 3201` | Systems Analysis and Design | Mr. Shonyela Ochukut |
-| `SCS 3203` | Computer Architecture | Dr. Yohanna |
-| `SCS 3205` | Knowledge-Based Systems & Programming | Dr. Mutemi |
-| `SCS 3207` | Operating Systems | Dr. Miriti |
-| `SCS 3209` | Software Engineering | Mr. Gordon |
-| `CSC 3211` | Computer Networks | Ms. Ronge |
-
-*Students can also request and enroll in custom university units via `RequestUnitModal`.*
-
----
-
-## 🚀 Local Development Setup
-
-### Prerequisites
-- **Node.js** 20+
-- **Python** 3.11+
-- **Supabase** project (Auth, Storage, PostgreSQL with `pgvector`)
-- **MongoDB Atlas** cluster
-
-### 1. Clone Repository
-```bash
-git clone https://github.com/makeromusa/edurag-scholar.git
-cd edurag-scholar
-```
-
-### 2. Frontend (`frontend/`)
-```bash
+```powershell
 cd frontend
 npm install
 ```
 
 Create `frontend/.env.local`:
+
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
-NEXT_PUBLIC_API_URL=https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net
+NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
-*(Set `NEXT_PUBLIC_API_URL=http://localhost:8000` if running the FastAPI backend locally.)*
 
-```bash
+Start the development server:
+
+```powershell
 npm run dev
-# http://localhost:3000
 ```
 
-### 3. Backend (`backend/`)
-```bash
-cd ../backend
-python -m venv venv
-# Windows:
-venv\Scripts\activate
-# Linux/macOS:
-source venv/bin/activate
+### Backend
 
+```powershell
+cd backend
+python -m venv venv
+venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Configure `backend/.env`:
+Create `backend/.env` and configure the services you use:
+
 ```env
-AZURE_OPENAI_API_KEY=your-azure-key
-AZURE_OPENAI_ENDPOINT=https://your-resource.services.ai.azure.com/api/projects/.../openai/v1
-AZURE_OPENAI_CHAT_DEPLOYMENT=gpt-4.1-mini
-OPENAI_API_KEY=optional-direct-openai-fallback-key
-GEMINI_API_KEY=your-gemini-key
-GEMINI_MODEL=gemini-3.5-flash
-TAVILY_API_KEY=your-tavily-key
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_KEY=your-supabase-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
-MONGODB_URI=mongodb+srv://...
+MONGODB_URI=your-mongodb-connection-string
+AZURE_OPENAI_API_KEY=your-azure-openai-key
+AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com/
+GEMINI_API_KEY=your-gemini-key
+TAVILY_API_KEY=your-tavily-key
+XAI_API_KEY=optional-xai-key
 ```
 
-Run FastAPI locally:
-```bash
+Never commit real credentials. Provider keys that are not configured are unavailable to the application.
+
+Run FastAPI:
+
+```powershell
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-# Swagger UI: http://localhost:8000/docs
 ```
 
----
+The API documentation is available at `http://localhost:8000/docs`.
 
-## 🔄 CI/CD & Deployment
-- **Frontend:** Deployed on **Vercel** (`https://www.edurag.tech`) automatically on push to `main`.
-- **Backend:** Deployed on **Azure App Service** via GitHub Actions (`Deploy Backend to Azure App Service`) on push to `main`.
+## Deployment
 
----
+- The frontend is deployed on Vercel.
+- The backend is deployed to Azure App Service through GitHub Actions.
+- Configure production environment variables in the respective hosting services; do not put production secrets in this repository.
 
-## 👨‍💻 Author & Maintainer
+## Repository structure
 
-**Asman Makero Musa**  
-*Lead Architect & Software Engineer*  
-- **GitHub:** [@makeromusa](https://github.com/makeromusa)  
-- **Platform:** [edurag.tech](https://www.edurag.tech)
+```text
+frontend/   Next.js application and study studios
+backend/    FastAPI API, document ingestion, retrieval, and background tasks
+docs/       Product and architecture notes
+scripts/    Development and maintenance scripts
+```
 
----
+## Maintainer
 
-## 📄 License
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+**Asman Makero Musa**
+[GitHub](https://github.com/makeromusa) · [EduRAG Scholar](https://www.edurag.tech)
