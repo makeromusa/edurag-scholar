@@ -58,6 +58,13 @@ interface ExamData {
   questions: Question[];
 }
 
+interface ExamGenerationMeta {
+  assessment_samples_used: number;
+  matching_assessment_samples_used: number;
+  course_note_chunks_used: number;
+  previous_papers_considered: number;
+}
+
 export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
   units,
   currentUnitCode,
@@ -79,6 +86,7 @@ export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [currentExamId, setCurrentExamId] = useState<string | null>(null);
   const [examData, setExamData] = useState<ExamData | null>(null);
+  const [generationMeta, setGenerationMeta] = useState<ExamGenerationMeta | null>(null);
   const [showAnswerKeys, setShowAnswerKeys] = useState<boolean>(true);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState<boolean>(false);
 
@@ -91,6 +99,7 @@ export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
     setIsGenerating(true);
     setCurrentExamId(null);
     setExamData(null);
+    setGenerationMeta(null);
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
       const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -111,10 +120,12 @@ export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
         throw new Error(errData.detail || "Failed to generate simulated exam");
       }
       const data = await res.json();
-      if (data.exam && data.exam.exam_data) {
-        setCurrentExamId(data.exam._id);
-        setExamData(data.exam.exam_data);
+      if (!data.exam?.exam_data || !data.exam?._id) {
+        throw new Error("The server returned an incomplete exam. Please try again.");
       }
+      setCurrentExamId(data.exam._id);
+      setExamData(data.exam.exam_data);
+      setGenerationMeta(data.exam.generation_meta || null);
     } catch (e: any) {
       console.error("Exam generation error:", e);
       alert(e.message || "Error generating full examination. Please verify backend connection.");
@@ -166,7 +177,7 @@ export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
                 Autonomous Exam Simulation Suite
               </h2>
               <span className="rounded-full bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
-                UoN 70-Mark Standard
+                Unit-Specific Format
               </span>
             </div>
             <p className="text-[11px] text-slate-400">
@@ -212,10 +223,10 @@ export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
               onChange={(e) => setExamType(e.target.value)}
               className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white focus:border-blue-500 focus:outline-none"
             >
-              <option value="Final Examination">Final University Exam (100 Marks)</option>
-              <option value="Continuous Assessment Test I">CAT I Examination (50 Marks)</option>
-              <option value="Continuous Assessment Test II">CAT II Examination (50 Marks)</option>
-              <option value="Special Supplementary">Special / Supplementary Exam (100 Marks)</option>
+              <option value="Final Examination">Final University Examination</option>
+              <option value="Continuous Assessment Test I">CAT I</option>
+              <option value="Continuous Assessment Test II">CAT II</option>
+              <option value="Special Supplementary">Special / Supplementary Examination</option>
             </select>
           </div>
 
@@ -357,6 +368,16 @@ export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
                       <span className="text-[11px]">{examData.instructions}</span>
                     </div>
                   </div>
+
+                  {generationMeta && (
+                    <p className="text-[11px] text-slate-400">
+                      Grounded in {generationMeta.course_note_chunks_used} course-note sections
+                      {generationMeta.matching_assessment_samples_used > 0
+                        ? ` and ${generationMeta.matching_assessment_samples_used} matching past ${examType.toLowerCase().includes("cat") ? "CAT" : "exam"} paper${generationMeta.matching_assessment_samples_used === 1 ? "" : "s"}`
+                        : "; no matching past-paper sample was available"}
+                      . Checked against {generationMeta.previous_papers_considered} earlier generated paper{generationMeta.previous_papers_considered === 1 ? "" : "s"} for repetition.
+                    </p>
+                  )}
 
                   {/* Questions List */}
                   <div className="space-y-8 pt-4">
