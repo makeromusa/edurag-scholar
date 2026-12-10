@@ -174,14 +174,14 @@ export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
-                Autonomous Exam Simulation Suite
+                Exam practice
               </h2>
               <span className="rounded-full bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
                 Unit-Specific Format
               </span>
             </div>
             <p className="text-[11px] text-slate-400">
-              Generate full, complete university examination papers grounded in lecture notes & past papers with complete model answer keys.
+              Create a practice paper from course notes and matching past assessments. Include a model answer key when useful.
             </p>
           </div>
         </div>
@@ -269,7 +269,7 @@ export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
               {isGenerating ? (
                 <>
                   <RefreshCw className="h-4 w-4 animate-spin" />
-                  <span>Synthesizing Exam...</span>
+                  <span>Preparing practice paper...</span>
                 </>
               ) : (
                 <>
@@ -459,7 +459,7 @@ export const ExamSimulatorModal: React.FC<ExamSimulatorModalProps> = ({
               </div>
               <h3 className="text-base font-bold text-white">No Exam Paper Generated Yet</h3>
               <p className="text-xs text-slate-400 max-w-md mt-1">
-                Select your unit above and click <b>"Generate Complete Paper"</b>. EduRAG will autonomously draft a rigorous, 70-mark university examination grounded in your real textbooks and past exams, with full downloadable PDFs and model solutions.
+                Select a unit and assessment type to create a practice paper. Its format follows matching past papers when available; otherwise a standard format is used.
               </p>
             </div>
           )}
