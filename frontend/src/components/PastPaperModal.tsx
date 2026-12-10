@@ -192,7 +192,7 @@ export const PastPaperModal: React.FC<PastPaperModalProps> = ({
             }`}
           >
             <TrendingUp className="h-4 w-4" />
-            <span>Exam Trend Predictor</span>
+            <span>Past-paper themes</span>
           </button>
           <button
             onClick={() => { setActiveTab("solve"); setResult(null); }}
@@ -282,7 +282,7 @@ export const PastPaperModal: React.FC<PastPaperModalProps> = ({
                   <Clock className="mx-auto h-12 w-12 text-blue-400 mb-3 stroke-[1.5]" />
                   <h3 className="text-base font-bold text-slate-200">Timed Mock Exam Simulator</h3>
                   <p className="mt-1.5 text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-                    Synthesizes a realistic 70-mark university final examination paper grounded in the course syllabus.
+                    Create a practice paper based on the selected course and available assessment materials.
                   </p>
                   <button
                     onClick={handleGenerateMockExam}

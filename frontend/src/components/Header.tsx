@@ -126,7 +126,7 @@ export const Header: React.FC<HeaderProps> = ({
                 }`}
                 title="Side-by-side 50/50 split"
               >
-                ◫ Split
+                Split
               </button>
               <button
                 type="button"
@@ -138,7 +138,7 @@ export const Header: React.FC<HeaderProps> = ({
                 }`}
                 title="Full width Chat Copilot"
               >
-                💬 Chat
+                Chat
               </button>
               <button
                 type="button"
@@ -150,7 +150,7 @@ export const Header: React.FC<HeaderProps> = ({
                 }`}
                 title="Full width Course Materials"
               >
-                📄 Slides
+                Materials
               </button>
             </div>
           )}
@@ -200,7 +200,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <p className="text-[11px] text-slate-400 truncate">{userEmail}</p>
                     {isAdmin ? (
                       <span className="inline-block mt-1 text-[10px] font-bold text-amber-300 bg-amber-950/60 border border-amber-500/30 rounded px-1.5 py-0.5">
-                        👑 Super Admin (EduRAG)
+                        Administrator
                       </span>
                     ) : (
                       <span className="inline-block mt-1 text-[10px] font-medium text-emerald-400 bg-emerald-950/40 border border-emerald-500/20 rounded px-1.5 py-0.5">
