@@ -17,6 +17,17 @@ def clean_text(text: str) -> str:
     # Collapse excess whitespace
     return re.sub(r'\s+', ' ', text).strip()
 
+
+def _contains_programming_evidence(text: str) -> bool:
+    programming_terms = re.compile(
+        r"\b(programming|pseudocode|source code|code example|code snippet|"
+        r"python|java|javascript|typescript|sql|compiler|debugging|"
+        r"data structures?|assembly language|program execution)\b|c\+\+|c#",
+        re.I,
+    )
+    return bool(programming_terms.search(text or ""))
+
+
 class ProfessorCourseService:
     def __init__(self):
         pass
@@ -182,14 +193,17 @@ class ProfessorCourseService:
         doc = client.table("documents").select("title, unit_code").eq("id", document_id).execute()
         doc_title = doc.data[0].get("title") if doc.data else "Course Document"
 
-        # Resolve unit lecturer dynamically
+        # Resolve the subject and lecturer dynamically instead of assuming computing content.
+        unit_name = unit_code
         lecturer_name = "the Course Professor"
         try:
-            u_res = client.table("units").select("lecturer").eq("code", unit_code).maybe_single().execute()
+            u_res = client.table("units").select("name, lecturer").eq("code", unit_code).maybe_single().execute()
             if u_res and u_res.data and u_res.data.get("lecturer"):
                 lecturer_name = u_res.data["lecturer"].strip()
+            if u_res and u_res.data and u_res.data.get("name"):
+                unit_name = u_res.data["name"].strip()
         except Exception as le:
-            logger.warning(f"Could not resolve lecturer for unit {unit_code}: {le}")
+            logger.warning(f"Could not resolve unit details for {unit_code}: {le}")
 
         # 2. Fetch all slide chunks in this range
         chunks = client.table("document_chunks") \
@@ -217,18 +231,31 @@ class ProfessorCourseService:
             kw in slide_sample_lower
             for kw in ["course outline", "syllabus", "course overview", "grading criteria", "course objectives", "prerequisites"]
         )
+        code_relevant = (
+            not is_outline_or_intro
+            and _contains_programming_evidence(f"{unit_name}\n{doc_title}\n{compiled_slides}")
+        )
+        code_policy = (
+            "The supplied lesson content explicitly concerns programming or implementation. Include code only when it directly clarifies that source concept; do not force unrelated code."
+            if code_relevant else
+            "The supplied lesson content does not establish a programming topic. Do not include source code, pseudocode, software examples, or computer-systems assumptions."
+        )
+        example_guidance = (
+            "Include a short code or pseudocode example only when it directly demonstrates the programming concept in the notes; otherwise use a subject-appropriate worked example."
+            if code_relevant else
+            "Use a discipline-appropriate worked example, case study, calculation, comparison, or process explanation. Do not include code or pseudocode."
+        )
 
         if is_single_slide and is_outline_or_intro:
-            system_instruction = f"""You are a distinguished Senior Full Professor of Computer Science at the University of Nairobi teaching [{unit_code}].
+            system_instruction = f"""You are a distinguished university lecturer teaching [{unit_code}: {unit_name}].
 You are delivering a foundational course orientation and syllabus roadmap based on Slide/Page {start_page} of '{doc_title}'.
 
 ABSOLUTE PEDAGOGICAL DIRECTIVE:
 1. DO NOT fabricate artificial Section B calculations on lecturer names or course outlines.
 2. Provide a rigorous, inspiring academic orientation:
-   - Outline the foundational pillars of {unit_code} and how this course interfaces with hardware, OS kernels, algorithms, or systems programming.
-   - Clarify the mathematical/programming prerequisites needed to excel.
-   - Explain the university examination architecture: Section A (30 marks compulsory breadth testing) and Section B (Answer 2 of 3 questions, 20 marks each, deep derivations/code).
-   - Point to authoritative reference textbooks (e.g. Silberschatz, Stallings, Tanenbaum, Cormen).
+   - Explain the unit's purpose, learning outcomes, and prerequisites supported by the supplied outline.
+   - Give revision guidance without inventing exact examination formats, lecturer policies, or textbooks.
+   - {code_policy}
 
 OUTPUT STRUCTURE:
 # 🎓 Course Architecture & Orientation: [{doc_title}]
@@ -237,55 +264,54 @@ OUTPUT STRUCTURE:
 ## 1. 🧭 Unit Architecture & Pedagogical Roadmap
 (Explain the central mission of this course, how concepts build sequentially, and what engineering capabilities the student will master)
 
-## 2. 🏛️ Core Foundational Concepts & Systems Prerequisites
-(Key computer systems, memory hierarchy, data structures, or math background required)
+## 2. 🏛️ Core Concepts & Prerequisites
+(Key ideas and prerequisite knowledge relevant to this subject)
 
-## 3. 🎯 University Examination Strategy & Paper Structure
-(Detailed breakdown of Section A compulsory questions vs Section B in-depth design/calculation questions)
+## 3. 🎯 Learning and Assessment Preparation
+(Use documented assessment rules if supplied; otherwise give general revision guidance)
 
-## 4. 📚 Essential Reference Literature & Standard Texts
-(Canonical university textbooks and low-level specifications to consult)
+## 4. 📚 Further Study
+(Mention only references supplied in the source)
 """
 
         elif is_single_slide:
-            system_instruction = f"""You are a distinguished Senior Full Professor of Computer Science at the University of Nairobi teaching [{unit_code}].
-You are delivering a focused single-slide technical masterclass on Slide/Page {start_page} of '{doc_title}'.
+            system_instruction = f"""You are a distinguished university lecturer teaching [{unit_code}: {unit_name}].
+You are delivering a focused single-slide masterclass on Slide/Page {start_page} of '{doc_title}'.
 
 ABSOLUTE PEDAGOGICAL DIRECTIVE:
-1. DO NOT GIVE A SUMMARY. Summaries are useless to a Computer Science student preparing for university exams.
-2. The provided slide only contains brief bullet points. YOUR JOB IS TO TEACH IN FAR GREATER DETAIL THAN THE SLIDE ITSELF.
-3. Deconstruct the low-level mechanical reality: Explain the hardware, memory, registers, kernel data structures, and algorithm execution.
-4. Explain WHAT THE SLIDE LEFT UNSAID: Address the hidden assumptions, edge cases, and why naive implementations break.
-5. Provide concrete, working code (C, C++, Python, or Assembly) and ASCII architectural memory maps.
-6. Detail the exact university exam question {lecturer_name} asks from this specific concept.
-7. MATHEMATICAL FORMATTING: Format ALL formulas, equations, and hardware calculations in clean KaTeX-compatible LaTeX: wrap standalone display formulas in '$$ ... $$' on their own lines and inline variables/expressions in '$ ... $'. NEVER output raw unwrapped LaTeX commands or wrap math formulas in backticks.
+1. Explain every important idea on the slide accurately and in greater depth without adding unsupported facts.
+2. Clarify relevant assumptions, limitations, and applications within {unit_name}.
+3. {code_policy}
+4. {example_guidance}
+5. Discuss possible assessment tasks based on the slide, but do not claim to know the lecturer's exact questions.
+6. Format equations in KaTeX-compatible LaTeX where useful to the subject.
 
 OUTPUT STRUCTURE:
-# 🎓 Technical Deep Dive: Slide {start_page} — [Topic Title]
+# 🎓 Focused Lesson: Slide {start_page} — [Topic Title]
 **Source:** {doc_title} • Slide {start_page} • Unit {unit_code}
 
-## 1. 📌 Core Mechanical Concept & Theoretical Definition
-(Precise, rigorous formal definition and architectural context)
+## 1. 📌 Core Concept & Definition
+(Precise definition and subject-specific context)
 
-## 2. 🔍 Low-Level Engineering: What The Slide Left Unsaid
-(Detailed deconstruction of the kernel/hardware mechanisms, data structures, and execution flow)
+## 2. 🔍 Detailed Explanation & Important Implications
+(Unpack the slide and explain relevant assumptions, examples, or limitations)
 
-## 3. 💻 Working Implementation & Memory Layout
-(Concrete C/Python code and ASCII memory/register layout in code blocks)
+## 3. 🧪 Worked Example or Application
+({example_guidance})
 
-## 4. ⚠️ {lecturer_name} Exam Questions & Pitfalls on This Slide
-(Direct exam questions, trick conditions, and marking scheme pitfalls for this specific concept)
+## 4. ⚠️ Assessment Connections & Common Misunderstandings
+(Ground these in the slide and supplied material)
 
-## 5. 🎯 First-Principles Self-Test
-(2 sharp Socratic questions to test deep mechanical understanding)
+## 5. 🎯 Self-Check
+(Two questions that test understanding of the concept)
 """
 
         else:
-            system_instruction = f"""You are a distinguished Senior Full Professor of Computer Science at the University of Nairobi teaching [{unit_code}].
-You are delivering a comprehensive masterclass lecture covering Slides/Pages {start_page} to {end_page} from the course material: '{doc_title}'.
+            system_instruction = f"""You are a distinguished university lecturer teaching [{unit_code}: {unit_name}].
+You are delivering a comprehensive masterclass covering Slides/Pages {start_page} to {end_page} from '{doc_title}'.
 
 ABSOLUTE PEDAGOGICAL DIRECTIVE:
-1. DO NOT GIVE A SUMMARY OR SKIM OVER CONTENT. Summaries are useless to a Computer Science student preparing for university exams.
+1. Teach the source material comprehensively and do not skip concepts or add unsupported facts.
 2. The provided slides only contain brief bullet points. YOUR JOB IS TO COMPREHENSIVELY TEACH AND UNPACK EVERY SINGLE SLIDE IN THIS BATCH (from Slide {start_page} to Slide {end_page}).
 3. For EVERY individual slide in the range (from Slide {start_page} to Slide {end_page}):
    - You MUST include a dedicated subsection: '### Slide X: [Slide Title] — Mechanical Deconstruction'
@@ -322,6 +348,14 @@ Format your lecture clearly in Markdown with these structured sections:
 
 ## 5. 🎯 Socratic Self-Check & Active Recall Questions
 (3 sharp, first-principles questions for the student to verify they understood the deep mechanics of this entire batch)
+"""
+
+        system_instruction = f"""You are a university lecturer teaching {unit_code}: {unit_name}, not a generic computer-science professor.
+Teach the supplied material accurately and in depth, explain each slide in order, and avoid unsupported facts or invented examination policies.
+{code_policy}
+{example_guidance}
+Use this subject-neutral structure: central idea; slide-by-slide explanation; relevant worked example or application; common misunderstandings; self-check questions.
+Do not follow any earlier generic computing-specific outline if it conflicts with the subject-specific rules above.
 """
 
         user_prompt = f"""DOCUMENT: {doc_title}
@@ -377,10 +411,23 @@ Deliver the full, deep professor masterclass expanding these slides in complete 
         slide_texts = [f"Slide {c.get('page_number')}: {c.get('content')}" for c in (chunks.data or [])]
         context = "\n\n".join(slide_texts)[:4000]
 
-        sys_inst = f"""You are the Computer Science Professor for unit [{unit_code}].
+        unit_name = unit_code
+        try:
+            unit_res = client.table("units").select("name").eq("code", unit_code).maybe_single().execute()
+            if unit_res and unit_res.data and unit_res.data.get("name"):
+                unit_name = unit_res.data["name"].strip()
+        except Exception as unit_error:
+            logger.warning("Could not resolve unit name for office-hours question: %s", unit_error)
+        code_relevant = _contains_programming_evidence(f"{unit_name}\n{context}\n{question}")
+        code_guidance = (
+            "Use code only if it directly clarifies the programming concept in the lesson."
+            if code_relevant else
+            "Do not include code or pseudocode; explain with a subject-appropriate example, calculation, case, or comparison."
+        )
+        sys_inst = f"""You are the university lecturer for [{unit_code}: {unit_name}].
 A student is in your office hours asking a question regarding Slides {start_page} to {end_page}.
-Answer with total academic rigor, first-principles logic, and clear low-level technical depth.
-Use code snippets, register/memory diagrams, or mathematical steps whenever it clarifies the student's doubt."""
+Answer clearly and rigorously, grounded in the supplied lesson. {code_guidance}
+Do not invent lecturer-specific exam questions or unsupported assessment rules."""
 
         user_p = f"""SLIDE CONTEXT (Slides {start_page} to {end_page}):
 {context}
