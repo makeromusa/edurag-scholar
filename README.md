@@ -1,5 +1,7 @@
 # EduRAG Scholar
 
+[Asman Makero Musa | Second Year BSc. Computer Science Undergraduate • Low-Level Systems, Relational Databases & Applied AI](https://www.makeromusa.me/)
+
 EduRAG Scholar is a course-aware study platform built around University of Nairobi Computer Science materials. Students can organize notes and assessments by unit, ask questions with source references, and use focused tools for practice and revision.
 
 - **Live platform:** [www.edurag.tech](https://www.edurag.tech)
