@@ -1,11 +1,13 @@
 import asyncio
 import base64
+import io
 import json
 import logging
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
+import fitz
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
@@ -13,7 +15,7 @@ from pydantic import BaseModel
 
 from app.agents.rag_router import rag_router
 from app.core.auth import require_user
-from app.core.database import get_supabase_admin_client
+from app.core.database import get_supabase_admin_client, match_unit_chunks_rpc
 from app.core.exam_pdf_builder import build_simulated_exam_pdf
 from app.core.limiter import limiter
 from app.core.mongodb import get_mock_exams_collection
@@ -53,9 +55,12 @@ class MockExamGenerateRequest(BaseModel):
 
 class RevisionQAGenerateRequest(BaseModel):
     unit_code: str
-    question: str
+    question: str = ""
     topic: Optional[str] = None
     target_marks: Optional[int] = 15
+    file_base64: Optional[str] = None
+    file_name: Optional[str] = None
+    file_type: Optional[str] = None
 
 
 class MockExamEvaluateRequest(BaseModel):
@@ -90,7 +95,7 @@ async def generate_mock_exam(
         unit_name = unit.get("name") or payload.unit_code
         lecturer = unit.get("lecturer") or "Course Lecturer"
 
-        docs_res = client.table("documents").select("id, title, category").eq("unit_code", payload.unit_code).execute()
+        docs_res = client.table("documents").select("id, title, file_type").eq("unit_code", payload.unit_code).execute()
         all_docs = docs_res.data or []
         is_cat = is_cat_assessment(exam_type)
         selected_assessment_docs = select_assessment_documents(all_docs, requested_cat=is_cat)
@@ -98,8 +103,7 @@ async def generate_mock_exam(
         all_assessment_ids = {
             doc["id"]
             for doc in all_docs
-            if doc.get("id")
-            and (str(doc.get("category") or "").lower() == "exam" or classify_assessment_document(doc))
+            if doc.get("id") and classify_assessment_document(doc)
         }
         documents_by_id = {str(doc.get("id")): doc for doc in all_docs if doc.get("id")}
 
@@ -406,9 +410,60 @@ async def download_mock_exam_pdf(exam_id: str, include_answers: bool = True):
     )
 
 
+def _extract_past_paper_input(
+    file_base64: Optional[str],
+    file_name: Optional[str],
+) -> tuple[str, Optional[str]]:
+    """Extract text or image bytes from an uploaded past paper file."""
+    if not file_base64:
+        return "", None
+    raw_b64 = file_base64.split(",", 1)[1] if "," in file_base64 else file_base64
+    file_bytes = base64.b64decode(raw_b64, validate=True)
+    if len(file_bytes) > 20 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Uploaded past paper exceeds 20 MB limit.")
+
+    fname = (file_name or "").lower()
+    if any(fname.endswith(ext) for ext in [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"]):
+        return "", raw_b64
+    if fname.endswith(".pdf"):
+        if b"%PDF-" not in file_bytes[:1024]:
+            raise HTTPException(status_code=400, detail="Invalid PDF file.")
+        doc = fitz.open(stream=file_bytes, filetype="pdf")
+        pages_text = []
+        for idx, page in enumerate(doc):
+            if idx >= 15:
+                pages_text.append("... [Remaining pages omitted]")
+                break
+            txt = page.get_text()
+            if txt.strip():
+                pages_text.append(f"--- Page {idx + 1} ---\n{txt.strip()}")
+        return "\n\n".join(pages_text), None
+    if fname.endswith(".docx"):
+        try:
+            import docx
+            doc = docx.Document(io.BytesIO(file_bytes))
+            return "\n".join(p.text for p in doc.paragraphs if p.text), None
+        except Exception:
+            return file_bytes.decode("utf-8", errors="ignore"), None
+    return file_bytes.decode("utf-8", errors="replace"), None
+
+
 @router.post("/revision-qa/generate")
 async def generate_revision_qa(payload: RevisionQAGenerateRequest):
-    """Generate a grounded model answer, marking rubric, and downloadable PDF for a revision question."""
+    """Generate a grounded model answer, marking rubric, and downloadable PDF for a question or uploaded past paper."""
+    extracted_paper_text, image_b64 = _extract_past_paper_input(payload.file_base64, payload.file_name)
+    combined_question = (payload.question or "").strip()
+    if extracted_paper_text:
+        combined_question = (
+            f"{combined_question}\n\nUPLOADED PAST PAPER ({payload.file_name or 'Past Paper'}):\n{extracted_paper_text[:10000]}"
+            if combined_question
+            else f"Solve and explain all questions from the uploaded past paper ({payload.file_name or 'Past Paper'}):\n\n{extracted_paper_text[:10000]}"
+        )
+    elif not combined_question and not image_b64:
+        raise HTTPException(status_code=400, detail="Please enter a question or upload a past paper file.")
+    elif not combined_question and image_b64:
+        combined_question = f"Transcribe and solve all questions shown in the uploaded past paper image ({payload.file_name or 'Past Paper'})."
+
     client = get_supabase_admin_client()
     try:
         unit_res = client.table("units").select("name, lecturer").eq("code", payload.unit_code).execute()
@@ -416,36 +471,65 @@ async def generate_revision_qa(payload: RevisionQAGenerateRequest):
     except Exception:
         unit_name = "Academic Unit"
 
-    emb_res = embedding_service.embed_query(payload.question)
-    query_vector = emb_res.get("embedding", [])
+    search_seed = (payload.question or extracted_paper_text or payload.topic or unit_name)[:1000]
+    query_vector = embedding_service.get_embedding(search_seed)
 
     context_chunks = []
     citations = []
-    if query_vector:
+    if query_vector and any(v != 0.0 for v in query_vector):
         try:
-            match_res = client.rpc("match_document_chunks", {
-                "query_embedding": query_vector,
-                "match_count": 5,
-                "filter_unit_code": payload.unit_code,
-            }).execute()
-            for c in match_res.data or []:
-                context_chunks.append(f"[{c.get('document_title', 'Notes')} | p.{c.get('page_number', 1)}]: {c.get('chunk_text', '')}")
+            matched = await match_unit_chunks_rpc(
+                unit_code=payload.unit_code,
+                query_embedding=query_vector,
+                match_threshold=0.55,
+                match_count=6,
+            )
+            for c in matched:
+                meta = c.get("metadata") or {}
+                doc_title = meta.get("file_name") or c.get("slide_title") or "Course Notes"
+                context_chunks.append(f"[{doc_title} | p.{c.get('page_number', 1)}]: {c.get('content', '')[:600]}")
                 citations.append({
-                    "document_title": c.get("document_title", "Notes"),
+                    "document_title": doc_title,
                     "page_number": c.get("page_number", 1),
                 })
         except Exception as exc:
             logger.warning(f"Vector search failed: {exc}")
 
+    if not context_chunks:
+        try:
+            terms = [w.strip() for w in search_seed.replace("?", "").replace(",", "").replace(".", "").split() if len(w) > 3][:3]
+            for term in terms:
+                kw_res = (
+                    client.table("document_chunks")
+                    .select("content, page_number, slide_title, metadata")
+                    .eq("unit_code", payload.unit_code)
+                    .ilike("content", f"%{term}%")
+                    .limit(5)
+                    .execute()
+                )
+                if kw_res.data:
+                    for c in kw_res.data:
+                        meta = c.get("metadata") or {}
+                        doc_title = meta.get("file_name") or c.get("slide_title") or "Course Notes"
+                        context_chunks.append(f"[{doc_title} | p.{c.get('page_number', 1)}]: {c.get('content', '')[:600]}")
+                        citations.append({
+                            "document_title": doc_title,
+                            "page_number": c.get("page_number", 1),
+                        })
+                    break
+        except Exception as exc:
+            logger.warning(f"Keyword fallback failed in revision QA: {exc}")
+
     notes_context_block = "\n\n".join(context_chunks) if context_chunks else f"Use standard University of Nairobi curriculum for {payload.unit_code}: {unit_name}."
 
     sys_inst = (
         f"You are the subject-matter professor for University of Nairobi [{payload.unit_code}: {unit_name}]. "
-        "Provide a step-by-step model solution, a point-by-point marking rubric, and common exam traps. "
-        "Return pure JSON only."
+        "Provide a thorough, step-by-step model solution grounded in the course materials, a point-by-point marking scheme, "
+        "and common exam traps. Return pure JSON only."
     )
-    user_p = f"""REVISION QUESTION:
-"{payload.question}"
+    safe_question_label = (payload.question or payload.file_name or "Past Paper Questions").replace('"', "'")[:240]
+    user_p = f"""REVISION QUESTION / PAST PAPER:
+"{combined_question}"
 
 TARGET MARKS: {payload.target_marks} Marks
 UNIT: {payload.unit_code} - {unit_name}
@@ -457,9 +541,9 @@ Return a valid JSON object matching this schema:
 {{
   "unit_code": "{payload.unit_code}",
   "unit_name": "{unit_name}",
-  "topic": "{payload.topic or 'Exam Revision Problem'}",
-  "question": "{payload.question.replace('"', '')}",
-  "model_answer": "Complete step-by-step solution meeting full {payload.target_marks}-mark expectations.",
+  "topic": "{payload.topic or 'Past Paper & Revision Solution'}",
+  "question": "{safe_question_label}",
+  "model_answer": "Complete step-by-step solution meeting full {payload.target_marks}-mark expectations, referencing the course materials.",
   "marking_rubric": [
     {{"marks": "3 Marks", "criterion": "Precise academic definition and foundational formula."}},
     {{"marks": "6 Marks", "criterion": "Step-by-step derivation or architectural mechanism."}},
@@ -473,11 +557,11 @@ Return a valid JSON object matching this schema:
 }}
 """
     try:
-        raw_response = await rag_router.generate_text(sys_inst, user_p)
+        raw_response = await rag_router.generate_text(sys_inst, user_p, image_base64=image_b64, max_tokens=5000)
     except Exception as ai_err:
         logger.warning(f"RAG router generate_text failed: {ai_err}, using native Gemini fallback")
         from app.core.native_client import generate_gemini_content
-        raw_response = generate_gemini_content(sys_inst, user_p)
+        raw_response = generate_gemini_content(sys_inst, user_p, image_base64=image_b64)
 
     try:
         qa_data = json.loads(_strip_json_fences(raw_response))
