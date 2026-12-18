@@ -1,20 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import {
-  Cpu,
-  Search,
-  RefreshCw,
-  Loader2,
-  User,
-  Clock,
-  BookOpen,
-  FileCheck2,
-  MessageSquare,
-  AlertCircle,
-  Filter,
-} from "lucide-react";
+import { Search, RefreshCw, Loader2, User, FileCheck2, MessageSquare } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
+import { apiFetch } from "@/lib/api";
 
 interface ChatQueryRecord {
   session_id?: string;
@@ -49,27 +38,18 @@ export default function AdminAIPage() {
     setLoading(true);
     setError(null);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
-      const [queriesRes, examsRes] = await Promise.allSettled([
-        fetch(`${apiUrl}/api/admin/queries?limit=100`, {
-          headers: { Authorization: `Bearer ${session.access_token}` },
+      const [qData, eData] = await Promise.all([
+        apiFetch<{ queries?: ChatQueryRecord[] }>("/api/admin/queries?limit=100", {
+          token: session.access_token,
         }),
-        fetch(`${apiUrl}/api/admin/exams?limit=50`, {
-          headers: { Authorization: `Bearer ${session.access_token}` },
+        apiFetch<{ exams?: ExamRecord[] }>("/api/admin/exams?limit=50", {
+          token: session.access_token,
         }),
       ]);
-
-      if (queriesRes.status === "fulfilled" && queriesRes.value.ok) {
-        const qData = await queriesRes.value.json();
-        setQueries(qData.queries || []);
-      }
-
-      if (examsRes.status === "fulfilled" && examsRes.value.ok) {
-        const eData = await examsRes.value.json();
-        setExams(eData.exams || []);
-      }
-    } catch (e: any) {
-      setError(e.message || "Failed to load AI telemetry.");
+      setQueries(qData.queries || []);
+      setExams(eData.exams || []);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to load activity log.");
     } finally {
       setLoading(false);
     }
@@ -84,7 +64,7 @@ export default function AdminAIPage() {
       ...queries.map((q) => q.unit_code).filter(Boolean),
       ...exams.map((e) => e.unit_code).filter(Boolean),
     ])
-  );
+  ) as string[];
 
   const filteredQueries = queries.filter((q) => {
     const term = search.toLowerCase();
@@ -108,72 +88,69 @@ export default function AdminAIPage() {
   });
 
   return (
-    <div className="p-4 sm:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-5 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#e2ddd3]">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-              AI Query & Exam Monitor
-            </h1>
-            <span className="rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
-              Fully Attributed (No Anonymization)
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-slate-400">
-            Real-time audit log of student inquiries, RAG retrievals, and simulated exam attempts.
+          <h1 className="text-xl sm:text-2xl font-bold text-[#1c2420] tracking-tight">
+            Query & Exam Log
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-[#525e58]">
+            Audit log of student study questions and practice exam attempts.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={fetchAIData}
           disabled={loading}
-          className="flex items-center gap-2 self-start sm:self-auto rounded-xl border border-slate-800 bg-[#080d1a] hover:bg-slate-800/80 px-3.5 py-2 text-xs font-semibold text-slate-300 transition"
+          className="inline-flex items-center gap-2 self-start sm:self-auto rounded-xl border border-[#e2ddd3] bg-white hover:bg-[#f0ede6] px-3.5 py-2 text-xs font-semibold text-[#2a342e] transition"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-amber-400" : ""}`} />
-          <span>Refresh Feed</span>
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#2d5a45]" : ""}`} />
+          <span>Refresh</span>
         </button>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-950/20 p-3 text-xs text-rose-300">
+        <div className="rounded-xl border border-[#e8c6bc] bg-[#f9ece8] p-3 text-xs sm:text-sm text-[#9d462b]">
           {error}
         </div>
       )}
 
       {/* Tabs & Filters */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="flex rounded-xl border border-slate-800 bg-[#070b16] p-1">
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap rounded-xl border border-[#e2ddd3] bg-white p-1 gap-1 self-start">
           <button
+            type="button"
             onClick={() => setActiveTab("queries")}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
               activeTab === "queries"
-                ? "bg-amber-600 text-white shadow-sm"
-                : "text-slate-400 hover:text-white"
+                ? "bg-[#2d5a45] text-white"
+                : "text-[#525e58] hover:text-[#1c2420]"
             }`}
           >
             <MessageSquare className="h-3.5 w-3.5" />
-            <span>Chat Inquiries ({queries.length})</span>
+            <span>Queries ({queries.length})</span>
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab("exams")}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
               activeTab === "exams"
-                ? "bg-amber-600 text-white shadow-sm"
-                : "text-slate-400 hover:text-white"
+                ? "bg-[#2d5a45] text-white"
+                : "text-[#525e58] hover:text-[#1c2420]"
             }`}
           >
             <FileCheck2 className="h-3.5 w-3.5" />
-            <span>Mock Exams ({exams.length})</span>
+            <span>Exams ({exams.length})</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Unit selector */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <select
             value={unitFilter}
             onChange={(e) => setUnitFilter(e.target.value)}
-            className="rounded-xl border border-slate-800 bg-[#070b16] px-3 py-2 text-xs text-white focus:border-amber-500 focus:outline-none"
+            className="rounded-xl border border-[#e2ddd3] bg-white px-3 py-2 text-xs text-[#1c2420] focus:border-[#2d5a45] focus:outline-none"
           >
             <option value="all">All Units</option>
             {uniqueUnits.map((u) => (
@@ -183,155 +160,214 @@ export default function AdminAIPage() {
             ))}
           </select>
 
-          {/* Search */}
           <div className="relative flex-1 sm:w-64">
-            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
+            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[#6c7770]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search student or keywords..."
-              className="w-full rounded-xl border border-slate-800 bg-[#070b16] py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+              className="w-full rounded-xl border border-[#e2ddd3] bg-white py-2 pl-9 pr-3 text-xs text-[#1c2420] placeholder-[#88928c] focus:border-[#2d5a45] focus:outline-none"
             />
           </div>
         </div>
       </div>
 
-      {/* Content Feed */}
+      {/* Queries View */}
       {activeTab === "queries" ? (
-        <div className="rounded-2xl border border-slate-800/80 bg-[#070b16] overflow-hidden shadow-xl">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-800/80 bg-[#050812] text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
-                <tr>
-                  <th className="px-4 py-3.5">Student Scholar</th>
-                  <th className="px-4 py-3.5">Unit</th>
-                  <th className="px-4 py-3.5">Inquiry / Prompt</th>
-                  <th className="px-4 py-3.5">Session</th>
-                  <th className="px-4 py-3.5 text-right">Timestamp</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-300">
-                {loading ? (
+        <>
+          <div className="md:hidden space-y-3">
+            {loading ? (
+              <div className="rounded-2xl border border-[#e2ddd3] bg-white p-8 text-center text-xs text-[#525e58]">
+                <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#2d5a45] mb-2" />
+                Loading queries...
+              </div>
+            ) : filteredQueries.length === 0 ? (
+              <div className="rounded-2xl border border-[#e2ddd3] bg-white p-8 text-center text-xs text-[#525e58]">
+                No student queries found.
+              </div>
+            ) : (
+              filteredQueries.map((q, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-2xl border border-[#e2ddd3] bg-white p-4 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#1c2420] truncate">
+                      {q.user_email || "Student"}
+                    </span>
+                    <span className="font-mono font-bold text-[#2d5a45] bg-[#eaf0ec] border border-[#c8d8ce] px-2 py-0.5 rounded text-[10px] shrink-0">
+                      {q.unit_code || "Unit"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#2a342e] leading-relaxed">{q.query || "—"}</p>
+                  <p className="text-[11px] text-[#6c7770]">
+                    {q.timestamp ? new Date(q.timestamp).toLocaleString() : "Recent"}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden md:block rounded-2xl border border-[#e2ddd3] bg-white overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#e2ddd3] bg-[#faf9f6] text-[#525e58] font-semibold uppercase tracking-wider text-[10px]">
                   <tr>
-                    <td colSpan={5} className="py-16 text-center text-slate-500">
-                      <Loader2 className="mx-auto h-6 w-6 animate-spin text-amber-500 mb-2" />
-                      <span>Loading MongoDB chat telemetry...</span>
-                    </td>
+                    <th className="px-4 py-3.5">Student</th>
+                    <th className="px-4 py-3.5">Unit</th>
+                    <th className="px-4 py-3.5">Question</th>
+                    <th className="px-4 py-3.5">Session</th>
+                    <th className="px-4 py-3.5 text-right">Timestamp</th>
                   </tr>
-                ) : filteredQueries.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="py-16 text-center text-slate-500">
-                      No student queries found.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredQueries.map((q, idx) => (
-                    <tr key={idx} className="hover:bg-slate-800/30 transition">
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <div className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-600/20 text-blue-400 text-[10px] font-bold shrink-0">
-                            <User className="h-3 w-3" />
+                </thead>
+                <tbody className="divide-y divide-[#e2ddd3] text-[#2a342e]">
+                  {loading ? (
+                    <tr>
+                      <td colSpan={5} className="py-12 text-center text-[#525e58]">
+                        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#2d5a45] mb-2" />
+                        <span>Loading queries...</span>
+                      </td>
+                    </tr>
+                  ) : filteredQueries.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-12 text-center text-[#525e58]">
+                        No student queries found.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredQueries.map((q, idx) => (
+                      <tr key={idx} className="hover:bg-[#faf9f6] transition">
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#eaf0ec] text-[#2d5a45] shrink-0">
+                              <User className="h-3 w-3" />
+                            </div>
+                            <span className="font-semibold text-[#1c2420]">
+                              {q.user_email || "Student"}
+                            </span>
                           </div>
-                          <span className="font-semibold text-white">
-                            {q.user_email || "Anonymous Scholar"}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span className="font-mono font-bold text-[#2d5a45] bg-[#eaf0ec] border border-[#c8d8ce] px-2 py-0.5 rounded text-[10px]">
+                            {q.unit_code || "Unit"}
                           </span>
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <span className="font-mono font-bold text-violet-300 bg-violet-950/50 border border-violet-500/30 px-2 py-0.5 rounded text-[10px]">
-                          {q.unit_code || "CSC 311"}
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-3.5 max-w-md">
-                        <p className="text-slate-200 line-clamp-2 leading-relaxed">
-                          {q.query || "—"}
-                        </p>
-                      </td>
-
-                      <td className="px-4 py-3.5 whitespace-nowrap text-slate-500 font-mono text-[10px]">
-                        {q.session_id ? q.session_id.slice(0, 10) + "..." : "—"}
-                      </td>
-
-                      <td className="px-4 py-3.5 text-right whitespace-nowrap text-slate-400 text-[11px]">
-                        {q.timestamp ? new Date(q.timestamp).toLocaleString() : "Just now"}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                        </td>
+                        <td className="px-4 py-3.5 max-w-md">
+                          <p className="text-[#2a342e] line-clamp-2 leading-relaxed">
+                            {q.query || "—"}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap text-[#6c7770] font-mono text-[10px]">
+                          {q.session_id ? `${q.session_id.slice(0, 10)}...` : "—"}
+                        </td>
+                        <td className="px-4 py-3.5 text-right whitespace-nowrap text-[#525e58] text-[11px]">
+                          {q.timestamp ? new Date(q.timestamp).toLocaleString() : "Recent"}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        </>
       ) : (
-        /* Exams Table */
-        <div className="rounded-2xl border border-slate-800/80 bg-[#070b16] overflow-hidden shadow-xl">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-800/80 bg-[#050812] text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
-                <tr>
-                  <th className="px-4 py-3.5">Student Scholar</th>
-                  <th className="px-4 py-3.5">Unit</th>
-                  <th className="px-4 py-3.5">Exam ID</th>
-                  <th className="px-4 py-3.5">Score Awarded</th>
-                  <th className="px-4 py-3.5 text-right">Attempt Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-300">
-                {loading ? (
+        /* Exams View */
+        <>
+          <div className="md:hidden space-y-3">
+            {loading ? (
+              <div className="rounded-2xl border border-[#e2ddd3] bg-white p-8 text-center text-xs text-[#525e58]">
+                <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#2d5a45] mb-2" />
+                Loading exams...
+              </div>
+            ) : filteredExams.length === 0 ? (
+              <div className="rounded-2xl border border-[#e2ddd3] bg-white p-8 text-center text-xs text-[#525e58]">
+                No practice exams recorded yet.
+              </div>
+            ) : (
+              filteredExams.map((e, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-2xl border border-[#e2ddd3] bg-white p-4 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#1c2420] truncate">
+                      {e.user_email || "Student"}
+                    </span>
+                    <span className="font-mono font-bold text-[#2d5a45] bg-[#eaf0ec] border border-[#c8d8ce] px-2 py-0.5 rounded text-[10px]">
+                      {e.unit_code}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-[#525e58]">
+                    <span>Score: {e.score !== undefined ? `${e.score}%` : "Pending"}</span>
+                    <span>{e.created_at ? new Date(e.created_at).toLocaleDateString() : "—"}</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden md:block rounded-2xl border border-[#e2ddd3] bg-white overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#e2ddd3] bg-[#faf9f6] text-[#525e58] font-semibold uppercase tracking-wider text-[10px]">
                   <tr>
-                    <td colSpan={5} className="py-16 text-center text-slate-500">
-                      <Loader2 className="mx-auto h-6 w-6 animate-spin text-amber-500 mb-2" />
-                      <span>Loading exam telemetry...</span>
-                    </td>
+                    <th className="px-4 py-3.5">Student</th>
+                    <th className="px-4 py-3.5">Unit</th>
+                    <th className="px-4 py-3.5">Exam ID</th>
+                    <th className="px-4 py-3.5">Score</th>
+                    <th className="px-4 py-3.5 text-right">Date</th>
                   </tr>
-                ) : filteredExams.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="py-16 text-center text-slate-500">
-                      No simulated exams recorded yet.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredExams.map((e, idx) => (
-                    <tr key={idx} className="hover:bg-slate-800/30 transition">
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <span className="font-semibold text-white">
-                          {e.user_email || "Student Scholar"}
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <span className="font-mono font-bold text-emerald-300 bg-emerald-950/50 border border-emerald-500/30 px-2 py-0.5 rounded text-[10px]">
-                          {e.unit_code}
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-3.5 whitespace-nowrap text-slate-400 font-mono text-[10px]">
-                        {e.exam_id || "—"}
-                      </td>
-
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        {e.score !== undefined ? (
-                          <span className="font-bold text-white bg-slate-800 px-2 py-0.5 rounded">
-                            {e.score}%
-                          </span>
-                        ) : (
-                          <span className="text-slate-500">Pending Evaluation</span>
-                        )}
-                      </td>
-
-                      <td className="px-4 py-3.5 text-right whitespace-nowrap text-slate-400 text-[11px]">
-                        {e.created_at ? new Date(e.created_at).toLocaleString() : "—"}
+                </thead>
+                <tbody className="divide-y divide-[#e2ddd3] text-[#2a342e]">
+                  {loading ? (
+                    <tr>
+                      <td colSpan={5} className="py-12 text-center text-[#525e58]">
+                        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#2d5a45] mb-2" />
+                        <span>Loading exams...</span>
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : filteredExams.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-12 text-center text-[#525e58]">
+                        No practice exams recorded yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredExams.map((e, idx) => (
+                      <tr key={idx} className="hover:bg-[#faf9f6] transition">
+                        <td className="px-4 py-3.5 whitespace-nowrap font-semibold text-[#1c2420]">
+                          {e.user_email || "Student"}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span className="font-mono font-bold text-[#2d5a45] bg-[#eaf0ec] border border-[#c8d8ce] px-2 py-0.5 rounded text-[10px]">
+                            {e.unit_code}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap text-[#6c7770] font-mono text-[10px]">
+                          {e.exam_id || "—"}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          {e.score !== undefined ? (
+                            <span className="font-bold text-[#1c2420] bg-[#f6f4ef] border border-[#e2ddd3] px-2 py-0.5 rounded">
+                              {e.score}%
+                            </span>
+                          ) : (
+                            <span className="text-[#6c7770]">Pending</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 text-right whitespace-nowrap text-[#525e58] text-[11px]">
+                          {e.created_at ? new Date(e.created_at).toLocaleString() : "—"}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        </>
       )}
     </div>
   );

@@ -234,16 +234,20 @@ export default function Home() {
       cta: "Open lecture studio",
       href: `/studios/lecture?unit=${encodeURIComponent(selectedUnit)}`,
     },
-    {
-      icon: <FolderOpen size={22} />,
-      iconClass: "icon-rose",
-      badge: "Course library",
-      badgeClass: "badge-core",
-      title: "Curriculum Knowledge Vault",
-      desc: "Browse notes, slide topics, and past examination papers organized by course unit.",
-      cta: "Explore Knowledge Vault",
-      href: `/vault?unit=${encodeURIComponent(selectedUnit)}`,
-    },
+    ...(hasAdminAccess
+      ? [
+          {
+            icon: <FolderOpen size={22} />,
+            iconClass: "icon-rose",
+            badge: "Admin library",
+            badgeClass: "badge-core",
+            title: "Curriculum Knowledge Vault",
+            desc: "Browse notes, slide topics, and past examination papers organized by course unit.",
+            cta: "Explore Knowledge Vault",
+            href: `/vault?unit=${encodeURIComponent(selectedUnit)}`,
+          },
+        ]
+      : []),
     {
       icon: <Brain size={22} />,
       iconClass: "icon-violet",
@@ -348,12 +352,14 @@ export default function Home() {
             {/* Nav links — desktop */}
             <nav className="d-none d-lg-flex align-items-center gap-1 nav-links-desktop">
               <Link href="/copilot" className="nav-link-pill text-decoration-none">Study assistant</Link>
-              <Link href="/vault" className="nav-link-pill text-decoration-none">Course library</Link>
               <Link href="/studios/exam-simulator" className="nav-link-pill text-decoration-none">Practice papers</Link>
               <Link href="/studios/lecture" className="nav-link-pill text-decoration-none">Lecture studio</Link>
               <Link href="/flashcards" className="nav-link-pill text-decoration-none">Flashcards</Link>
               {hasAdminAccess && (
-                <Link href="/admin" className="nav-link-pill text-decoration-none">Admin</Link>
+                <>
+                  <Link href="/vault" className="nav-link-pill text-decoration-none">Vault</Link>
+                  <Link href="/admin" className="nav-link-pill text-decoration-none">Admin</Link>
+                </>
               )}
             </nav>
 
@@ -494,9 +500,11 @@ export default function Home() {
               <Link href="/studios/assignment" className="nav-link-pill text-decoration-none text-start d-block" onClick={() => setIsMobileNavOpen(false)}>
                 Assignment support
               </Link>
-              <Link href="/vault" className="nav-link-pill text-decoration-none text-start d-block" onClick={() => setIsMobileNavOpen(false)}>
-                Course library
-              </Link>
+              {hasAdminAccess && (
+                <Link href="/vault" className="nav-link-pill text-decoration-none text-start d-block" onClick={() => setIsMobileNavOpen(false)}>
+                  Course library
+                </Link>
+              )}
               <Link href="/flashcards" className="nav-link-pill text-decoration-none text-start d-block" onClick={() => setIsMobileNavOpen(false)}>
                 Flashcards
               </Link>
