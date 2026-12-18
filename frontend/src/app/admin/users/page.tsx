@@ -2,20 +2,17 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  Users,
   Search,
   Shield,
-  ShieldAlert,
   Trash2,
   CheckCircle2,
   XCircle,
   RefreshCw,
   Loader2,
-  BookOpen,
-  Mail,
   UserCheck,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
+import { apiFetch } from "@/lib/api";
 
 interface UserProfile {
   id: string;
@@ -26,6 +23,8 @@ interface UserProfile {
   created_at?: string;
   last_sign_in_at?: string | null;
 }
+
+const SUPER_ADMIN_EMAIL = "makeromusa17@gmail.com";
 
 export default function AdminUsersPage() {
   const { session } = useAuth();
@@ -41,17 +40,15 @@ export default function AdminUsersPage() {
     setLoading(true);
     setMessage(null);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
-      const res = await fetch(`${apiUrl}/api/admin/users`, {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
+      const json = await apiFetch<{ users?: UserProfile[] }>("/api/admin/users", {
+        token: session.access_token,
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
       setUsers(json.users || []);
-    } catch (e: any) {
-      setMessage({ type: "error", text: e.message || "Failed to load scholars." });
+    } catch (e: unknown) {
+      setMessage({
+        type: "error",
+        text: e instanceof Error ? e.message : "Failed to load users.",
+      });
     } finally {
       setLoading(false);
     }
@@ -63,36 +60,35 @@ export default function AdminUsersPage() {
 
   const toggleAdmin = async (user: UserProfile) => {
     if (!session?.access_token) return;
-    if (user.email === "makeromusa17@gmail.com") {
+    if (user.email === SUPER_ADMIN_EMAIL) {
       alert("Super Admin role cannot be modified.");
       return;
     }
 
     const nextRole = !user.is_admin;
     const confirmMsg = nextRole
-      ? `Promote ${user.email} to Administrator? They will have full dashboard access.`
+      ? `Promote ${user.email} to Administrator?`
       : `Revoke administrator privileges for ${user.email}?`;
 
     if (!confirm(confirmMsg)) return;
 
     setActionLoading(user.id);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
-      const res = await fetch(`${apiUrl}/api/admin/users/${user.id}`, {
+      await apiFetch(`/api/admin/users/${user.id}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
+        token: session.access_token,
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ is_admin: nextRole }),
       });
-      if (!res.ok) throw new Error("Failed to update user privileges");
       setUsers((prev) =>
         prev.map((u) => (u.id === user.id ? { ...u, is_admin: nextRole } : u))
       );
       setMessage({ type: "success", text: `Updated privileges for ${user.email}.` });
-    } catch (e: any) {
-      setMessage({ type: "error", text: e.message || "Action failed." });
+    } catch (e: unknown) {
+      setMessage({
+        type: "error",
+        text: e instanceof Error ? e.message : "Action failed.",
+      });
     } finally {
       setActionLoading(null);
     }
@@ -100,7 +96,7 @@ export default function AdminUsersPage() {
 
   const deleteUser = async (user: UserProfile) => {
     if (!session?.access_token) return;
-    if (user.email === "makeromusa17@gmail.com") {
+    if (user.email === SUPER_ADMIN_EMAIL) {
       alert("Super Admin account cannot be deleted.");
       return;
     }
@@ -111,18 +107,17 @@ export default function AdminUsersPage() {
 
     setActionLoading(user.id);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
-      const res = await fetch(`${apiUrl}/api/admin/users/${user.id}`, {
+      await apiFetch(`/api/admin/users/${user.id}`, {
         method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
+        token: session.access_token,
       });
-      if (!res.ok) throw new Error("Failed to delete user");
       setUsers((prev) => prev.filter((u) => u.id !== user.id));
       setMessage({ type: "success", text: `Account for ${user.email} deleted.` });
-    } catch (e: any) {
-      setMessage({ type: "error", text: e.message || "Deletion failed." });
+    } catch (e: unknown) {
+      setMessage({
+        type: "error",
+        text: e instanceof Error ? e.message : "Deletion failed.",
+      });
     } finally {
       setActionLoading(null);
     }
@@ -134,43 +129,73 @@ export default function AdminUsersPage() {
       (u.email || "").toLowerCase().includes(q) ||
       (u.full_name || "").toLowerCase().includes(q);
     if (!matchQuery) return false;
-    if (roleFilter === "admin") return u.is_admin || u.email === "makeromusa17@gmail.com";
-    if (roleFilter === "student") return !u.is_admin && u.email !== "makeromusa17@gmail.com";
+    if (roleFilter === "admin") return u.is_admin || u.email === SUPER_ADMIN_EMAIL;
+    if (roleFilter === "student") return !u.is_admin && u.email !== SUPER_ADMIN_EMAIL;
     return true;
   });
 
+  const renderRoleBadge = (u: UserProfile) => {
+    const isSuperAdmin = u.email === SUPER_ADMIN_EMAIL;
+    const isAdminRole = u.is_admin || isSuperAdmin;
+    if (isSuperAdmin) {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#f6efe2] border border-[#e3d2b4] px-2.5 py-0.5 text-[11px] font-semibold text-[#7d5a24]">
+          <Shield className="h-3 w-3" />
+          <span>Super Admin</span>
+        </span>
+      );
+    }
+    if (isAdminRole) {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#eaf0ec] border border-[#c8d8ce] px-2.5 py-0.5 text-[11px] font-semibold text-[#2d5a45]">
+          <Shield className="h-3 w-3" />
+          <span>Admin</span>
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-[#f2efe9] border border-[#e2ddd3] px-2.5 py-0.5 text-[11px] font-medium text-[#4b554e]">
+        <UserCheck className="h-3 w-3" />
+        <span>Student</span>
+      </span>
+    );
+  };
+
   return (
-    <div className="p-4 sm:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-5 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#e2ddd3]">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">Scholars & Personnel</h1>
-            <span className="rounded-full bg-blue-500/10 border border-blue-500/30 px-2.5 py-0.5 text-[10px] font-bold text-blue-300">
-              {users.length} Total Registered
+            <h1 className="text-xl sm:text-2xl font-bold text-[#1c2420] tracking-tight">
+              Students & Users
+            </h1>
+            <span className="rounded-full bg-[#eaf0ec] border border-[#c8d8ce] px-2.5 py-0.5 text-[11px] font-semibold text-[#2d5a45]">
+              {users.length} Registered
             </span>
           </div>
-          <p className="mt-1 text-xs text-slate-400">
-            Directory of all student profiles, administrator credentials, and enrolled courses.
+          <p className="mt-1 text-xs sm:text-sm text-[#525e58]">
+            Manage student accounts, admin roles, and unit enrollments.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={fetchUsers}
           disabled={loading}
-          className="flex items-center gap-2 self-start sm:self-auto rounded-xl border border-slate-800 bg-[#080d1a] hover:bg-slate-800/80 px-3.5 py-2 text-xs font-semibold text-slate-300 transition"
+          className="inline-flex items-center gap-2 self-start sm:self-auto rounded-xl border border-[#e2ddd3] bg-white hover:bg-[#f0ede6] px-3.5 py-2 text-xs font-semibold text-[#2a342e] transition"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-blue-400" : ""}`} />
-          <span>Refresh Users</span>
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#2d5a45]" : ""}`} />
+          <span>Refresh</span>
         </button>
       </div>
 
       {message && (
         <div
-          className={`rounded-xl p-3 text-xs flex items-center gap-2 border ${
+          className={`rounded-xl p-3 text-xs sm:text-sm flex items-center gap-2 border ${
             message.type === "success"
-              ? "border-emerald-500/30 bg-emerald-950/20 text-emerald-300"
-              : "border-rose-500/30 bg-rose-950/20 text-rose-300"
+              ? "border-[#c8d8ce] bg-[#eaf0ec] text-[#1f4332]"
+              : "border-[#e8c6bc] bg-[#f9ece8] text-[#9d462b]"
           }`}
         >
           {message.type === "success" ? (
@@ -182,197 +207,224 @@ export default function AdminUsersPage() {
         </div>
       )}
 
-      {/* Filter / Search Bar */}
+      {/* Search & Filter */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#6c7770]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search scholar by email or name..."
-            className="w-full rounded-xl border border-slate-800 bg-[#070b16] py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+            placeholder="Search by email or name..."
+            className="w-full rounded-xl border border-[#e2ddd3] bg-white py-2 pl-9 pr-3 text-xs sm:text-sm text-[#1c2420] placeholder-[#88928c] focus:border-[#2d5a45] focus:outline-none"
           />
         </div>
 
-        <div className="flex rounded-xl border border-slate-800 bg-[#070b16] p-1">
-          <button
-            onClick={() => setRoleFilter("all")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              roleFilter === "all" ? "bg-blue-600 text-white shadow-sm" : "text-slate-400 hover:text-white"
-            }`}
-          >
-            All ({users.length})
-          </button>
-          <button
-            onClick={() => setRoleFilter("student")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              roleFilter === "student" ? "bg-blue-600 text-white shadow-sm" : "text-slate-400 hover:text-white"
-            }`}
-          >
-            Scholars
-          </button>
-          <button
-            onClick={() => setRoleFilter("admin")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              roleFilter === "admin" ? "bg-amber-600 text-white shadow-sm" : "text-slate-400 hover:text-white"
-            }`}
-          >
-            Admins
-          </button>
+        <div className="flex flex-wrap rounded-xl border border-[#e2ddd3] bg-white p-1 gap-1 self-start sm:self-auto">
+          {(["all", "student", "admin"] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setRoleFilter(tab)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition capitalize ${
+                roleFilter === tab
+                  ? "bg-[#2d5a45] text-white"
+                  : "text-[#525e58] hover:text-[#1c2420]"
+              }`}
+            >
+              {tab === "all" ? `All (${users.length})` : tab === "student" ? "Students" : "Admins"}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Users Table */}
-      <div className="rounded-2xl border border-slate-800/80 bg-[#070b16] overflow-hidden shadow-xl">
+      {/* Mobile Card List (< md) */}
+      <div className="md:hidden space-y-3">
+        {loading ? (
+          <div className="rounded-2xl border border-[#e2ddd3] bg-white p-8 text-center text-xs text-[#525e58]">
+            <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#2d5a45] mb-2" />
+            Loading users...
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-2xl border border-[#e2ddd3] bg-white p-8 text-center text-xs text-[#525e58]">
+            No users match your filter.
+          </div>
+        ) : (
+          filtered.map((u) => {
+            const isSuperAdmin = u.email === SUPER_ADMIN_EMAIL;
+            const isAdminRole = u.is_admin || isSuperAdmin;
+            const units = u.enrolled_units || [];
+            const lastSignIn = u.last_sign_in_at ? new Date(u.last_sign_in_at) : null;
+
+            return (
+              <div
+                key={u.id}
+                className="rounded-2xl border border-[#e2ddd3] bg-white p-4 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm text-[#1c2420] truncate">
+                      {u.full_name || "Student"}
+                    </p>
+                    <p className="text-xs text-[#525e58] truncate">{u.email}</p>
+                  </div>
+                  {renderRoleBadge(u)}
+                </div>
+
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#525e58]">
+                  <span>
+                    Last login: {lastSignIn ? lastSignIn.toLocaleDateString() : "Never"}
+                  </span>
+                  <span>
+                    Joined: {u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}
+                  </span>
+                </div>
+
+                {units.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {units.slice(0, 4).map((c) => (
+                      <span
+                        key={c}
+                        className="rounded bg-[#f6f4ef] border border-[#e2ddd3] px-1.5 py-0.5 text-[10px] font-semibold text-[#2a342e]"
+                      >
+                        {c}
+                      </span>
+                    ))}
+                    {units.length > 4 && (
+                      <span className="text-[10px] text-[#525e58] self-center">
+                        +{units.length - 4} more
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {!isSuperAdmin && (
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#e2ddd3]">
+                    <button
+                      type="button"
+                      onClick={() => toggleAdmin(u)}
+                      disabled={actionLoading === u.id}
+                      className="rounded-lg border border-[#e2ddd3] bg-[#faf9f6] px-3 py-1.5 text-xs font-semibold text-[#2a342e]"
+                    >
+                      {isAdminRole ? "Demote" : "Make Admin"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteUser(u)}
+                      disabled={actionLoading === u.id}
+                      className="rounded-lg border border-[#e8c6bc] bg-[#f9ece8] px-2.5 py-1.5 text-xs font-semibold text-[#b45b3e]"
+                      aria-label={`Delete ${u.email}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Table (>= md) */}
+      <div className="hidden md:block rounded-2xl border border-[#e2ddd3] bg-white overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-800/80 bg-[#050812] text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
+            <thead className="border-b border-[#e2ddd3] bg-[#faf9f6] text-[#525e58] font-semibold uppercase tracking-wider text-[10px]">
               <tr>
-                <th className="px-4 py-3.5">Scholar / Identity</th>
-                <th className="px-4 py-3.5">Privilege Level</th>
-                <th className="px-4 py-3.5">Signed In At</th>
+                <th className="px-4 py-3.5">User</th>
+                <th className="px-4 py-3.5">Role</th>
+                <th className="px-4 py-3.5">Last Sign-In</th>
                 <th className="px-4 py-3.5">Enrolled Units</th>
                 <th className="px-4 py-3.5">Registered</th>
                 <th className="px-4 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 text-slate-300">
+            <tbody className="divide-y divide-[#e2ddd3] text-[#2a342e]">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-500">
-                    <Loader2 className="mx-auto h-6 w-6 animate-spin text-blue-500 mb-2" />
-                    <span>Loading scholars directory & real-time sessions...</span>
+                  <td colSpan={6} className="py-12 text-center text-[#525e58]">
+                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#2d5a45] mb-2" />
+                    <span>Loading users...</span>
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-500">
+                  <td colSpan={6} className="py-12 text-center text-[#525e58]">
                     No users matching criteria.
                   </td>
                 </tr>
               ) : (
                 filtered.map((u) => {
-                  const isSuperAdmin = u.email === "makeromusa17@gmail.com";
+                  const isSuperAdmin = u.email === SUPER_ADMIN_EMAIL;
                   const isAdminRole = u.is_admin || isSuperAdmin;
                   const units = u.enrolled_units || [];
-
-                  // Compute active status
                   const lastSignIn = u.last_sign_in_at ? new Date(u.last_sign_in_at) : null;
-                  const isRecent = lastSignIn && (Date.now() - lastSignIn.getTime() < 86400000 * 2);
 
                   return (
-                    <tr key={u.id} className="hover:bg-slate-800/30 transition">
+                    <tr key={u.id} className="hover:bg-[#faf9f6] transition">
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2.5">
-                          <div className="relative">
-                            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-800 text-slate-300 font-bold text-xs uppercase shrink-0">
-                              {(u.full_name || u.email || "U").slice(0, 2)}
-                            </div>
-                            {isRecent && (
-                              <span
-                                className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-[#070b16] animate-pulse"
-                                title="Active in last 48 hours"
-                              />
-                            )}
+                          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#eaf0ec] text-[#2d5a45] font-bold text-xs uppercase shrink-0">
+                            {(u.full_name || u.email || "U").slice(0, 2)}
                           </div>
                           <div className="min-w-0">
-                            <p className="font-bold text-white truncate">{u.full_name || "Scholar"}</p>
-                            <p className="text-[11px] text-slate-400 truncate">{u.email}</p>
+                            <p className="font-semibold text-[#1c2420] truncate">
+                              {u.full_name || "Student"}
+                            </p>
+                            <p className="text-[11px] text-[#525e58] truncate">{u.email}</p>
                           </div>
                         </div>
                       </td>
-
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        {isSuperAdmin ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-950/80 border border-amber-500/40 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
-                            <Shield className="h-3 w-3 text-amber-400" />
-                            <span>Super Admin</span>
-                          </span>
-                        ) : isAdminRole ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-violet-950/60 border border-violet-500/30 px-2.5 py-0.5 text-[10px] font-bold text-violet-300">
-                            <Shield className="h-3 w-3" />
-                            <span>Administrator</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-medium text-slate-300">
-                            <UserCheck className="h-3 w-3 text-slate-400" />
-                            <span>Student Scholar</span>
-                          </span>
-                        )}
+                      <td className="px-4 py-3.5 whitespace-nowrap">{renderRoleBadge(u)}</td>
+                      <td className="px-4 py-3.5 whitespace-nowrap text-[#525e58]">
+                        {lastSignIn ? lastSignIn.toLocaleString() : "—"}
                       </td>
-
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        {lastSignIn ? (
-                          <div>
-                            <span className={`inline-flex items-center gap-1 font-semibold ${isRecent ? "text-emerald-400" : "text-slate-300"}`}>
-                              <span className={`h-1.5 w-1.5 rounded-full ${isRecent ? "bg-emerald-400 animate-pulse" : "bg-slate-500"}`} />
-                              {lastSignIn.toLocaleDateString(undefined, { month: "short", day: "numeric" })},{" "}
-                              {lastSignIn.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-                            </span>
-                            <span className="block text-[10px] text-slate-500">
-                              {isRecent ? "Recently Signed In" : "Authenticated session"}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-[11px] text-slate-500 italic">No recorded login</span>
-                        )}
-                      </td>
-
                       <td className="px-4 py-3.5">
                         {units.length === 0 ? (
-                          <span className="text-[11px] text-slate-500 italic">No units enrolled</span>
+                          <span className="text-[11px] text-[#88928c] italic">None</span>
                         ) : (
                           <div className="flex flex-wrap gap-1 max-w-xs">
                             {units.slice(0, 4).map((c) => (
                               <span
                                 key={c}
-                                className="rounded bg-slate-800/80 border border-slate-700/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300"
+                                className="rounded bg-[#f6f4ef] border border-[#e2ddd3] px-1.5 py-0.5 text-[10px] font-semibold text-[#2a342e]"
                               >
                                 {c}
                               </span>
                             ))}
                             {units.length > 4 && (
-                              <span className="text-[10px] text-slate-500 self-center">
-                                +{units.length - 4} more
+                              <span className="text-[10px] text-[#525e58] self-center">
+                                +{units.length - 4}
                               </span>
                             )}
                           </div>
                         )}
                       </td>
-
-                      <td className="px-4 py-3.5 whitespace-nowrap text-slate-400 text-[11px]">
+                      <td className="px-4 py-3.5 whitespace-nowrap text-[#525e58] text-[11px]">
                         {u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}
                       </td>
-
                       <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {!isSuperAdmin && (
-                            <>
-                              <button
-                                onClick={() => toggleAdmin(u)}
-                                disabled={actionLoading === u.id}
-                                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold border transition ${
-                                  isAdminRole
-                                    ? "border-amber-500/30 text-amber-300 hover:bg-amber-950/30"
-                                    : "border-slate-700 text-slate-300 hover:bg-slate-800"
-                                }`}
-                                title={isAdminRole ? "Demote from Admin" : "Promote to Admin"}
-                              >
-                                {isAdminRole ? "Demote" : "Make Admin"}
-                              </button>
-
-                              <button
-                                onClick={() => deleteUser(u)}
-                                disabled={actionLoading === u.id}
-                                className="rounded-lg p-1 text-slate-500 hover:text-rose-400 hover:bg-rose-950/30 transition"
-                                title="Delete user account"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </>
-                          )}
-                        </div>
+                        {!isSuperAdmin && (
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => toggleAdmin(u)}
+                              disabled={actionLoading === u.id}
+                              className="rounded-lg border border-[#e2ddd3] px-2.5 py-1 text-[11px] font-semibold text-[#2a342e] hover:bg-[#f0ede6] transition"
+                            >
+                              {isAdminRole ? "Demote" : "Make Admin"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteUser(u)}
+                              disabled={actionLoading === u.id}
+                              className="rounded-lg p-1.5 text-[#6c7770] hover:text-[#b45b3e] hover:bg-[#f9ece8] transition"
+                              title="Delete user account"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );

@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  BookOpen,
   Plus,
   Search,
   FileText,
@@ -11,14 +10,13 @@ import {
   RefreshCw,
   Loader2,
   AlertCircle,
-  Archive,
-  Layers,
   Check,
   X,
   Clock,
   User,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
+import { apiFetch } from "@/lib/api";
 
 interface UnitItem {
   id: string;
@@ -42,7 +40,6 @@ export default function AdminUnitsPage() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "pending" | "system" | "custom">("all");
 
-  // New unit form
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [newCode, setNewCode] = useState("");
   const [newName, setNewName] = useState("");
@@ -50,21 +47,20 @@ export default function AdminUnitsPage() {
   const [newVenue, setNewVenue] = useState("Main Campus");
   const [creating, setCreating] = useState(false);
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
-
   const fetchUnits = async () => {
     if (!session?.access_token) return;
     setLoading(true);
     setMessage(null);
     try {
-      const res = await fetch(`${API_URL}/api/admin/units`, {
-        headers: { Authorization: `Bearer ${session.access_token}` },
+      const json = await apiFetch<{ units?: UnitItem[] }>("/api/admin/units", {
+        token: session.access_token,
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
       setUnits(json.units || []);
-    } catch (e: any) {
-      setMessage({ type: "error", text: e.message || "Failed to load units." });
+    } catch (e: unknown) {
+      setMessage({
+        type: "error",
+        text: e instanceof Error ? e.message : "Failed to load units.",
+      });
     } finally {
       setLoading(false);
     }
@@ -84,26 +80,23 @@ export default function AdminUnitsPage() {
     const lecturer = newLecturer.trim() || "Faculty Lecturer";
 
     try {
-      const res = await fetch(`${API_URL}/api/admin/units`, {
+      await apiFetch("/api/admin/units", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
+        token: session.access_token,
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code, name, lecturer, venue: newVenue, is_system_unit: true }),
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || "Failed to create unit");
-      }
-      setMessage({ type: "success", text: `Unit ${code} (${name}) registered successfully.` });
+      setMessage({ type: "success", text: `Unit ${code} (${name}) added.` });
       setNewCode("");
       setNewName("");
       setNewLecturer("");
       setIsAddOpen(false);
       fetchUnits();
-    } catch (e: any) {
-      setMessage({ type: "error", text: e.message || "Failed to create unit." });
+    } catch (e: unknown) {
+      setMessage({
+        type: "error",
+        text: e instanceof Error ? e.message : "Failed to create unit.",
+      });
     } finally {
       setCreating(false);
     }
@@ -115,15 +108,17 @@ export default function AdminUnitsPage() {
 
     setActionLoading(unit.code);
     try {
-      const res = await fetch(`${API_URL}/api/admin/units/${unit.code}`, {
+      await apiFetch(`/api/admin/units/${unit.code}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${session.access_token}` },
+        token: session.access_token,
       });
-      if (!res.ok) throw new Error("Failed to delete unit");
       setUnits((prev) => prev.filter((u) => u.code !== unit.code));
       setMessage({ type: "success", text: `Unit ${unit.code} deleted.` });
-    } catch (e: any) {
-      setMessage({ type: "error", text: e.message || "Deletion failed." });
+    } catch (e: unknown) {
+      setMessage({
+        type: "error",
+        text: e instanceof Error ? e.message : "Deletion failed.",
+      });
     } finally {
       setActionLoading(null);
     }
@@ -133,15 +128,17 @@ export default function AdminUnitsPage() {
     if (!session?.access_token) return;
     setActionLoading(unit.code);
     try {
-      const res = await fetch(`${API_URL}/api/admin/units/${unit.code}/approve`, {
+      await apiFetch(`/api/admin/units/${unit.code}/approve`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${session.access_token}` },
+        token: session.access_token,
       });
-      if (!res.ok) throw new Error("Failed to approve unit");
-      setMessage({ type: "success", text: `Unit ${unit.code} approved & student enrolled.` });
+      setMessage({ type: "success", text: `Unit ${unit.code} approved.` });
       fetchUnits();
-    } catch (e: any) {
-      setMessage({ type: "error", text: e.message || "Approval failed." });
+    } catch (e: unknown) {
+      setMessage({
+        type: "error",
+        text: e instanceof Error ? e.message : "Approval failed.",
+      });
     } finally {
       setActionLoading(null);
     }
@@ -149,18 +146,20 @@ export default function AdminUnitsPage() {
 
   const handleRejectUnit = async (unit: UnitItem) => {
     if (!session?.access_token) return;
-    if (!confirm(`Reject and permanently remove ${unit.code}?`)) return;
+    if (!confirm(`Reject and remove ${unit.code}?`)) return;
     setActionLoading(unit.code);
     try {
-      const res = await fetch(`${API_URL}/api/admin/units/${unit.code}/reject`, {
+      await apiFetch(`/api/admin/units/${unit.code}/reject`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${session.access_token}` },
+        token: session.access_token,
       });
-      if (!res.ok) throw new Error("Failed to reject unit");
       setUnits((prev) => prev.filter((u) => u.code !== unit.code));
       setMessage({ type: "success", text: `Unit ${unit.code} rejected.` });
-    } catch (e: any) {
-      setMessage({ type: "error", text: e.message || "Rejection failed." });
+    } catch (e: unknown) {
+      setMessage({
+        type: "error",
+        text: e instanceof Error ? e.message : "Rejection failed.",
+      });
     } finally {
       setActionLoading(null);
     }
@@ -182,234 +181,275 @@ export default function AdminUnitsPage() {
   });
 
   return (
-    <div className="p-4 sm:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-5 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#e2ddd3]">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">Units & Curriculum</h1>
-            <span className="rounded-full bg-violet-500/10 border border-violet-500/30 px-2.5 py-0.5 text-[10px] font-bold text-violet-300">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#1c2420] tracking-tight">
+              Units & Curriculum
+            </h1>
+            <span className="rounded-full bg-[#eaf0ec] border border-[#c8d8ce] px-2.5 py-0.5 text-[11px] font-semibold text-[#2d5a45]">
               {units.filter((u) => u.status === "active").length} Active
             </span>
             {pendingCount > 0 && (
-              <span className="rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 text-[10px] font-bold text-amber-300 animate-pulse">
+              <span className="rounded-full bg-[#f6efe2] border border-[#e3d2b4] px-2.5 py-0.5 text-[11px] font-semibold text-[#7d5a24]">
                 {pendingCount} Pending
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs text-slate-400">
-            Course units, student unit requests (approve / reject), and knowledge bases.
+          <p className="mt-1 text-xs sm:text-sm text-[#525e58]">
+            Manage course units, approve student requests, and track indexed materials.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={() => setIsAddOpen(!isAddOpen)}
-            className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 px-3.5 py-2 text-xs font-bold text-white shadow-lg transition"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2d5a45] hover:bg-[#214434] px-3.5 py-2 text-xs font-semibold text-white transition"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-3.5 w-3.5" />
             <span>Add Unit</span>
           </button>
           <button
+            type="button"
             onClick={fetchUnits}
             disabled={loading}
-            className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#080d1a] hover:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-300 transition"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#e2ddd3] bg-white hover:bg-[#f0ede6] px-3.5 py-2 text-xs font-semibold text-[#2a342e] transition"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-violet-400" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#2d5a45]" : ""}`} />
+            <span>Refresh</span>
           </button>
         </div>
       </div>
 
       {message && (
         <div
-          className={`rounded-xl p-3 text-xs flex items-center gap-2 border ${
+          className={`rounded-xl p-3 text-xs sm:text-sm flex items-center gap-2 border ${
             message.type === "success"
-              ? "border-emerald-500/30 bg-emerald-950/20 text-emerald-300"
-              : "border-rose-500/30 bg-rose-950/20 text-rose-300"
+              ? "border-[#c8d8ce] bg-[#eaf0ec] text-[#1f4332]"
+              : "border-[#e8c6bc] bg-[#f9ece8] text-[#9d462b]"
           }`}
         >
-          {message.type === "success" ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
+          {message.type === "success" ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+          ) : (
+            <AlertCircle className="h-4 w-4 shrink-0" />
+          )}
           <span>{message.text}</span>
         </div>
       )}
 
-      {/* Add Unit Form */}
       {isAddOpen && (
         <form
           onSubmit={handleCreateUnit}
-          className="rounded-2xl border border-blue-500/30 bg-[#070d1e] p-5 shadow-2xl animate-in fade-in duration-150 space-y-4"
+          className="rounded-2xl border border-[#c8d8ce] bg-white p-4 sm:p-5 space-y-4"
         >
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <Plus className="h-4 w-4 text-blue-400" />
-              <span>Register New System Unit</span>
-            </h3>
-            <button type="button" onClick={() => setIsAddOpen(false)} className="text-slate-400 hover:text-white text-xs">Cancel</button>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <h2 className="text-sm font-bold text-[#1c2420]">New Curriculum Unit</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <label className="text-xs font-semibold text-slate-300">Unit Code</label>
+              <label className="block text-[11px] font-semibold text-[#525e58] mb-1">
+                Unit Code
+              </label>
               <input
-                type="text" required value={newCode} onChange={(e) => setNewCode(e.target.value)}
-                placeholder="e.g. CSC 421"
-                className="mt-1 w-full rounded-xl border border-slate-800 bg-[#040813] px-3 py-2 text-xs text-white uppercase font-bold placeholder-slate-500 focus:border-blue-500 focus:outline-none"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="text-xs font-semibold text-slate-300">Unit Name</label>
-              <input
-                type="text" required value={newName} onChange={(e) => setNewName(e.target.value)}
-                placeholder="e.g. Advanced Distributed Systems"
-                className="mt-1 w-full rounded-xl border border-slate-800 bg-[#040813] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+                type="text"
+                required
+                value={newCode}
+                onChange={(e) => setNewCode(e.target.value)}
+                placeholder="e.g. SCS 3207"
+                className="w-full rounded-xl border border-[#e2ddd3] bg-[#faf9f6] px-3 py-2 text-xs text-[#1c2420] focus:border-[#2d5a45] focus:outline-none"
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-300">Lecturer</label>
+              <label className="block text-[11px] font-semibold text-[#525e58] mb-1">
+                Unit Title
+              </label>
               <input
-                type="text" value={newLecturer} onChange={(e) => setNewLecturer(e.target.value)}
-                placeholder="e.g. Prof. Omwenga"
-                className="mt-1 w-full rounded-xl border border-slate-800 bg-[#040813] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+                type="text"
+                required
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="e.g. Operating Systems"
+                className="w-full rounded-xl border border-[#e2ddd3] bg-[#faf9f6] px-3 py-2 text-xs text-[#1c2420] focus:border-[#2d5a45] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-[#525e58] mb-1">
+                Lecturer
+              </label>
+              <input
+                type="text"
+                value={newLecturer}
+                onChange={(e) => setNewLecturer(e.target.value)}
+                placeholder="Dr. Miriti"
+                className="w-full rounded-xl border border-[#e2ddd3] bg-[#faf9f6] px-3 py-2 text-xs text-[#1c2420] focus:border-[#2d5a45] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-[#525e58] mb-1">
+                Venue
+              </label>
+              <input
+                type="text"
+                value={newVenue}
+                onChange={(e) => setNewVenue(e.target.value)}
+                placeholder="Main Campus"
+                className="w-full rounded-xl border border-[#e2ddd3] bg-[#faf9f6] px-3 py-2 text-xs text-[#1c2420] focus:border-[#2d5a45] focus:outline-none"
               />
             </div>
           </div>
-          <div className="flex justify-end pt-2">
+          <div className="flex items-center justify-end gap-2">
             <button
-              type="submit" disabled={creating}
-              className="flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 px-4 py-2 text-xs font-bold text-white shadow-md transition disabled:opacity-50"
+              type="button"
+              onClick={() => setIsAddOpen(false)}
+              className="rounded-xl border border-[#e2ddd3] px-3.5 py-2 text-xs font-semibold text-[#525e58] hover:bg-[#f0ede6]"
             >
-              {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-              <span>Save & Publish Unit</span>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={creating}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2d5a45] hover:bg-[#214434] px-4 py-2 text-xs font-semibold text-white disabled:opacity-60"
+            >
+              {creating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              <span>Save Unit</span>
             </button>
           </div>
         </form>
       )}
 
-      {/* Filter Tabs + Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="flex gap-1.5 rounded-xl border border-slate-800 bg-[#060a14] p-1">
-          {(["all", "pending", "system", "custom"] as const).map((f) => (
+      {/* Search & Filter */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#6c7770]" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by code, title, or lecturer..."
+            className="w-full rounded-xl border border-[#e2ddd3] bg-white py-2 pl-9 pr-3 text-xs sm:text-sm text-[#1c2420] placeholder-[#88928c] focus:border-[#2d5a45] focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-wrap rounded-xl border border-[#e2ddd3] bg-white p-1 gap-1 self-start sm:self-auto">
+          {(
+            [
+              { key: "all", label: "All" },
+              { key: "pending", label: `Pending (${pendingCount})` },
+              { key: "system", label: "Curriculum" },
+              { key: "custom", label: "Student" },
+            ] as const
+          ).map((tab) => (
             <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-lg transition ${
-                filter === f
-                  ? f === "pending"
-                    ? "bg-amber-600/20 text-amber-300 border border-amber-500/30"
-                    : "bg-violet-600/20 text-violet-300 border border-violet-500/30"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
+              key={tab.key}
+              type="button"
+              onClick={() => setFilter(tab.key)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                filter === tab.key
+                  ? "bg-[#2d5a45] text-white"
+                  : "text-[#525e58] hover:text-[#1c2420]"
               }`}
             >
-              {f === "all" ? "All" : f === "pending" ? `Pending (${pendingCount})` : f === "system" ? "System" : "Custom"}
+              {tab.label}
             </button>
           ))}
-        </div>
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-          <input
-            type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter by code, title, or professor..."
-            className="w-full rounded-xl border border-slate-800 bg-[#070b16] py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"
-          />
         </div>
       </div>
 
       {/* Units Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {loading ? (
-          <div className="col-span-full py-16 text-center text-slate-500">
-            <Loader2 className="mx-auto h-6 w-6 animate-spin text-violet-500 mb-2" />
-            <span>Loading curriculum registry...</span>
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="col-span-full py-16 text-center text-slate-500">
-            No units found.
-          </div>
-        ) : (
-          filtered.map((u) => {
-            const isPending = u.status === "pending_approval";
-            const isSystem = u.is_system_unit ?? true;
-            const isActioning = actionLoading === u.code;
+      {loading ? (
+        <div className="rounded-2xl border border-[#e2ddd3] bg-white p-10 text-center text-xs text-[#525e58]">
+          <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#2d5a45] mb-2" />
+          Loading units...
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-2xl border border-[#e2ddd3] bg-white p-10 text-center text-xs text-[#525e58]">
+          No units match your filter.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filtered.map((unit) => {
+            const isPending = unit.status === "pending_approval";
             return (
               <div
-                key={u.code}
-                className={`rounded-2xl border p-4 flex flex-col justify-between hover:border-slate-700 transition group ${
-                  isPending
-                    ? "border-amber-500/30 bg-amber-950/5"
-                    : "border-slate-800/80 bg-[#070b16]"
+                key={unit.code}
+                className={`rounded-2xl border bg-white p-4 sm:p-5 flex flex-col justify-between gap-4 ${
+                  isPending ? "border-[#e3d2b4]" : "border-[#e2ddd3]"
                 }`}
               >
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-black text-violet-300 font-mono tracking-wide">{u.code}</span>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold text-[#2d5a45] bg-[#eaf0ec] border border-[#c8d8ce] px-2 py-0.5 rounded-md">
+                      {unit.code}
+                    </span>
                     {isPending ? (
-                      <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border bg-amber-950/60 border-amber-500/30 text-amber-300 animate-pulse">
-                        <Clock className="h-3 w-3" /> Pending Approval
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#7d5a24] bg-[#f6efe2] border border-[#e3d2b4] px-2 py-0.5 rounded-full">
+                        <Clock className="h-3 w-3" />
+                        Pending
                       </span>
                     ) : (
-                      <span
-                        className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
-                          isSystem ? "bg-blue-950/60 border-blue-500/30 text-blue-300" : "bg-emerald-950/60 border-emerald-500/30 text-emerald-300"
-                        }`}
-                      >
-                        {isSystem ? "System" : "Custom"}
+                      <span className="text-[11px] font-medium text-[#525e58]">
+                        {unit.is_system_unit ? "Curriculum" : "Custom"}
                       </span>
                     )}
                   </div>
-                  <h3 className="text-xs font-bold text-white leading-snug line-clamp-2">{u.name}</h3>
-                  <p className="mt-1 text-[11px] text-slate-400">
-                    Lecturer: <span className="text-slate-300">{u.lecturer || "Faculty"}</span>
-                  </p>
-                  {isPending && u.creator_email && (
-                    <p className="mt-1 text-[10px] text-amber-400/80 flex items-center gap-1">
-                      <User className="h-3 w-3" /> Requested by: {u.creator_email}
-                    </p>
-                  )}
+
+                  <h3 className="text-sm font-bold text-[#1c2420] leading-snug">{unit.name}</h3>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#525e58]">
+                    {unit.lecturer && (
+                      <span className="inline-flex items-center gap-1">
+                        <User className="h-3 w-3" />
+                        {unit.lecturer}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1">
+                      <FileText className="h-3 w-3" />
+                      {unit.doc_count ?? 0} docs
+                    </span>
+                  </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
-                  <div className="flex items-center gap-1.5">
-                    <FileText className="h-3.5 w-3.5 text-cyan-400" />
-                    <span>{u.doc_count ?? 0} docs</span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    {isPending && (
-                      <>
-                        <button
-                          onClick={() => handleApproveUnit(u)}
-                          disabled={isActioning}
-                          className="flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 text-[10px] font-bold border border-emerald-500/30 transition"
-                          title="Approve"
-                        >
-                          {isActioning ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
-                          Approve
-                        </button>
-                        <button
-                          onClick={() => handleRejectUnit(u)}
-                          disabled={isActioning}
-                          className="flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 text-[10px] font-bold border border-rose-500/30 transition"
-                          title="Reject"
-                        >
-                          <X className="h-3 w-3" />
-                          Reject
-                        </button>
-                      </>
-                    )}
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#e2ddd3]">
+                  {isPending ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleApproveUnit(unit)}
+                        disabled={actionLoading === unit.code}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#2d5a45] hover:bg-[#214434] px-3 py-1.5 text-xs font-semibold text-white"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRejectUnit(unit)}
+                        disabled={actionLoading === unit.code}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#e8c6bc] bg-[#f9ece8] px-3 py-1.5 text-xs font-semibold text-[#b45b3e]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        Reject
+                      </button>
+                    </>
+                  ) : (
                     <button
-                      onClick={() => handleDeleteUnit(u)}
-                      disabled={isActioning}
-                      className="p-1 text-slate-500 hover:text-rose-400 hover:bg-rose-950/30 rounded transition opacity-0 group-hover:opacity-100"
-                      title="Delete unit"
+                      type="button"
+                      onClick={() => handleDeleteUnit(unit)}
+                      disabled={actionLoading === unit.code}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#e2ddd3] px-2.5 py-1.5 text-xs font-semibold text-[#525e58] hover:text-[#b45b3e] hover:border-[#e8c6bc] hover:bg-[#f9ece8] transition"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
+                      <span>Delete</span>
                     </button>
-                  </div>
+                  )}
                 </div>
               </div>
             );
-          })
-        )}
-      </div>
+          })}
+        </div>
+      )}
     </div>
   );
 }

@@ -136,6 +136,5 @@ class ExamGenerationQualityTests(unittest.TestCase):
         self.assertEqual(validate_exam_data(exam_data, "SCS 3207", include_answers=True), [])
         self.assertTrue(validate_exam_data(exam_data, "SCS 3208", include_answers=True))
 
-
 if __name__ == "__main__":
     unittest.main()

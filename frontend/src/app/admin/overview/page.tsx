@@ -6,20 +6,20 @@ import {
   Users,
   BookOpen,
   FileText,
-  Cpu,
+  MessageSquare,
   FileCheck2,
-  Sparkles,
   TrendingUp,
   Activity,
   Megaphone,
   Shield,
-  Loader2,
   RefreshCw,
   Server,
   Database,
   CheckCircle2,
+  Layers,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
+import { apiFetch } from "@/lib/api";
 
 interface OverviewData {
   total_users: number;
@@ -30,7 +30,6 @@ interface OverviewData {
   total_exams: number;
   total_flashcards: number;
   new_users_this_week: number;
-  users_by_enrollment?: Array<{ email: string; units: number }>;
 }
 
 export default function AdminOverviewPage() {
@@ -44,20 +43,12 @@ export default function AdminOverviewPage() {
     setLoading(true);
     setError(null);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://edurag-openai-musa-cpewa9epdmagg8b4.uaenorth-01.azurewebsites.net";
-      const res = await fetch(`${apiUrl}/api/admin/overview`, {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
+      const json = await apiFetch<OverviewData>("/api/admin/overview", {
+        token: session.access_token,
       });
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.detail || `Failed to load admin overview: HTTP ${res.status}`);
-      }
-      const json = await res.json();
       setData(json);
-    } catch (e: any) {
-      setError(e.message || "Failed to load overview data.");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to load overview data.");
     } finally {
       setLoading(false);
     }
@@ -68,108 +59,107 @@ export default function AdminOverviewPage() {
   }, [session?.access_token]);
 
   return (
-    <div className="p-4 sm:p-8 space-y-6 max-w-7xl mx-auto">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#e2ddd3]">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">Executive Operations</h1>
-            <span className="rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 text-[10px] font-bold text-amber-300 uppercase tracking-wider">
-              Live Production
+            <h1 className="text-xl sm:text-2xl font-bold text-[#1c2420] tracking-tight">
+              Platform Overview
+            </h1>
+            <span className="rounded-full bg-[#eaf0ec] border border-[#c8d8ce] px-2.5 py-0.5 text-[11px] font-semibold text-[#2d5a45]">
+              Active
             </span>
           </div>
-          <p className="mt-1 text-xs text-slate-400">
-            Real-time telemetry and management across EduRAG Scholar AI Copilot infrastructure.
+          <p className="mt-1 text-xs sm:text-sm text-[#525e58]">
+            Usage summary and service status for EduRAG Scholar.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={fetchOverview}
           disabled={loading}
-          className="flex items-center gap-2 self-start sm:self-auto rounded-xl border border-slate-800 bg-[#080d1a] hover:bg-slate-800/80 px-3.5 py-2 text-xs font-semibold text-slate-300 transition"
+          className="inline-flex items-center gap-2 self-start sm:self-auto rounded-xl border border-[#e2ddd3] bg-white hover:bg-[#f0ede6] px-3.5 py-2 text-xs font-semibold text-[#2a342e] transition"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-amber-400" : ""}`} />
-          <span>Refresh Telemetry</span>
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#2d5a45]" : ""}`} />
+          <span>Refresh</span>
         </button>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-950/20 p-4 text-xs text-rose-300">
+        <div className="rounded-xl border border-[#e8c6bc] bg-[#f9ece8] p-3.5 text-xs sm:text-sm text-[#9d462b]">
           {error}
         </div>
       )}
 
       {/* Primary KPI Grid */}
-      <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {/* Scholars */}
-        <div className="rounded-2xl border border-slate-800/80 bg-[#070b16] p-4 sm:p-5 relative overflow-hidden group">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-2xl border border-[#e2ddd3] bg-white p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">Registered Scholars</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600/20 text-blue-400 border border-blue-500/30">
+            <span className="text-xs font-semibold text-[#525e58]">Registered Students</span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#eaf0ec] text-[#2d5a45] border border-[#c8d8ce]">
               <Users className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-3">
-            <span className="text-2xl sm:text-3xl font-black text-white">
+            <span className="text-2xl sm:text-3xl font-bold text-[#1c2420]">
               {loading ? "..." : data?.total_users ?? 0}
             </span>
-            <p className="mt-1 text-[11px] text-emerald-400 flex items-center gap-1 font-medium">
-              <TrendingUp className="h-3 w-3" />
-              <span>+{data?.new_users_this_week ?? 0} active this week</span>
+            <p className="mt-1 text-xs text-[#2d5a45] flex items-center gap-1 font-medium">
+              <TrendingUp className="h-3.5 w-3.5" />
+              <span>+{data?.new_users_this_week ?? 0} this week</span>
             </p>
           </div>
         </div>
 
-        {/* Units */}
-        <div className="rounded-2xl border border-slate-800/80 bg-[#070b16] p-4 sm:p-5 relative overflow-hidden group">
+        <div className="rounded-2xl border border-[#e2ddd3] bg-white p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">Active Units</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-600/20 text-violet-400 border border-violet-500/30">
+            <span className="text-xs font-semibold text-[#525e58]">Active Units</span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#f6efe2] text-[#8a6220] border border-[#e3d2b4]">
               <BookOpen className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-3">
-            <span className="text-2xl sm:text-3xl font-black text-white">
+            <span className="text-2xl sm:text-3xl font-bold text-[#1c2420]">
               {loading ? "..." : data?.total_units ?? 7}
             </span>
-            <p className="mt-1 text-[11px] text-slate-400 font-medium">
-              Curriculum + Custom student courses
+            <p className="mt-1 text-xs text-[#525e58] font-medium">
+              Curriculum and custom units
             </p>
           </div>
         </div>
 
-        {/* Documents */}
-        <div className="rounded-2xl border border-slate-800/80 bg-[#070b16] p-4 sm:p-5 relative overflow-hidden group">
+        <div className="rounded-2xl border border-[#e2ddd3] bg-white p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">Ingested Documents</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-600/20 text-cyan-400 border border-cyan-500/30">
+            <span className="text-xs font-semibold text-[#525e58]">Indexed Documents</span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#eef2eb] text-[#3f5f47] border border-[#cdd9c6]">
               <FileText className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-3">
-            <span className="text-2xl sm:text-3xl font-black text-white">
-              {loading ? "..." : data?.total_documents ?? 56}
+            <span className="text-2xl sm:text-3xl font-bold text-[#1c2420]">
+              {loading ? "..." : data?.total_documents ?? 0}
             </span>
-            <p className="mt-1 text-[11px] text-cyan-400 font-medium">
-              Supabase Storage • RAG Indexed
+            <p className="mt-1 text-xs text-[#525e58] font-medium">
+              Stored in Supabase Storage
             </p>
           </div>
         </div>
 
-        {/* AI Queries */}
-        <div className="rounded-2xl border border-slate-800/80 bg-[#070b16] p-4 sm:p-5 relative overflow-hidden group">
+        <div className="rounded-2xl border border-[#e2ddd3] bg-white p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">Attributed AI Queries</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-600/20 text-amber-400 border border-amber-500/30">
-              <Cpu className="h-4 w-4" />
+            <span className="text-xs font-semibold text-[#525e58]">Study Queries</span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#f5eee6] text-[#9b5835] border border-[#e4d0bc]">
+              <MessageSquare className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-3">
-            <span className="text-2xl sm:text-3xl font-black text-white">
+            <span className="text-2xl sm:text-3xl font-bold text-[#1c2420]">
               {loading ? "..." : data?.total_queries ?? 0}
             </span>
-            <p className="mt-1 text-[11px] text-amber-300 font-medium">
-              Logged & Auditable in MongoDB
+            <p className="mt-1 text-xs text-[#525e58] font-medium">
+              Logged in MongoDB
             </p>
           </div>
         </div>
@@ -177,122 +167,103 @@ export default function AdminOverviewPage() {
 
       {/* Secondary Metrics & Service Status */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left: AI Assessment Activity */}
-        <div className="lg:col-span-2 rounded-2xl border border-slate-800/80 bg-[#070b16] p-5 space-y-4">
+        <div className="lg:col-span-2 rounded-2xl border border-[#e2ddd3] bg-white p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <FileCheck2 className="h-4 w-4 text-emerald-400" />
-              <span>Assessment & Academic Memory Engine</span>
-            </h3>
-            <span className="text-[10px] text-slate-500">Autonomous Workers</span>
+            <h2 className="text-sm font-bold text-[#1c2420] flex items-center gap-2">
+              <FileCheck2 className="h-4 w-4 text-[#2d5a45]" />
+              <span>Study & Assessment Activity</span>
+            </h2>
+            <span className="text-xs text-[#6c7770]">Summary</span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <div className="rounded-xl border border-slate-800 bg-[#0a0f1d] p-3.5">
-              <span className="text-[11px] text-slate-400">Mock Exams Generated</span>
-              <p className="mt-1 text-xl font-bold text-white">{data?.total_exams ?? 0}</p>
-              <span className="text-[10px] text-emerald-400">Exam Simulator Live</span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="rounded-xl border border-[#e2ddd3] bg-[#faf9f6] p-3.5">
+              <span className="text-xs text-[#525e58]">Practice Exams</span>
+              <p className="mt-1 text-xl font-bold text-[#1c2420]">{data?.total_exams ?? 0}</p>
+              <span className="text-[11px] text-[#2d5a45]">Generated papers</span>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#0a0f1d] p-3.5">
-              <span className="text-[11px] text-slate-400">Flashcards Mastered</span>
-              <p className="mt-1 text-xl font-bold text-white">{data?.total_flashcards ?? 0}</p>
-              <span className="text-[10px] text-violet-400">SuperMemo SM-2</span>
+            <div className="rounded-xl border border-[#e2ddd3] bg-[#faf9f6] p-3.5">
+              <span className="text-xs text-[#525e58]">Flashcards</span>
+              <p className="mt-1 text-xl font-bold text-[#1c2420]">{data?.total_flashcards ?? 0}</p>
+              <span className="text-[11px] text-[#525e58]">SM-2 review deck</span>
             </div>
 
-            <div className="col-span-2 sm:col-span-1 rounded-xl border border-slate-800 bg-[#0a0f1d] p-3.5">
-              <span className="text-[11px] text-slate-400">Admin Personnel</span>
-              <p className="mt-1 text-xl font-bold text-amber-300">{data?.admin_count ?? 1}</p>
-              <span className="text-[10px] text-amber-400/80">makeromusa17@gmail.com</span>
+            <div className="rounded-xl border border-[#e2ddd3] bg-[#faf9f6] p-3.5">
+              <span className="text-xs text-[#525e58]">Administrators</span>
+              <p className="mt-1 text-xl font-bold text-[#1c2420]">{data?.admin_count ?? 1}</p>
+              <span className="text-[11px] text-[#8a6220]">Verified accounts</span>
             </div>
           </div>
 
-          {/* Quick Shortcuts */}
-          <div className="pt-2 border-t border-slate-800/80 flex flex-wrap gap-2">
-            <Link
-              href="/admin/ai"
-              className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-950/20 hover:bg-amber-950/40 px-3 py-1.5 text-xs font-semibold text-amber-300 transition"
-            >
-              <Cpu className="h-3.5 w-3.5" />
-              <span>Inspect Attributed Queries</span>
-            </Link>
+          <div className="pt-2 border-t border-[#e2ddd3] flex flex-wrap gap-2">
             <Link
               href="/admin/users"
-              className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 hover:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 transition"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2ddd3] bg-[#faf9f6] hover:bg-[#f0ede6] px-3 py-1.5 text-xs font-semibold text-[#2a342e] transition"
             >
-              <Users className="h-3.5 w-3.5 text-blue-400" />
-              <span>Manage Scholars</span>
+              <Users className="h-3.5 w-3.5 text-[#2d5a45]" />
+              <span>Manage Users</span>
+            </Link>
+            <Link
+              href="/admin/units"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2ddd3] bg-[#faf9f6] hover:bg-[#f0ede6] px-3 py-1.5 text-xs font-semibold text-[#2a342e] transition"
+            >
+              <Layers className="h-3.5 w-3.5 text-[#8a6220]" />
+              <span>Manage Units</span>
             </Link>
             <Link
               href="/admin/broadcasts"
-              className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 hover:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 transition"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2ddd3] bg-[#faf9f6] hover:bg-[#f0ede6] px-3 py-1.5 text-xs font-semibold text-[#2a342e] transition"
             >
-              <Megaphone className="h-3.5 w-3.5 text-violet-400" />
-              <span>Broadcast Announcement</span>
+              <Megaphone className="h-3.5 w-3.5 text-[#9b5835]" />
+              <span>Post Broadcast</span>
             </Link>
           </div>
         </div>
 
-        {/* Right: Cloud Infrastructure Heartbeat */}
-        <div className="rounded-2xl border border-slate-800/80 bg-[#070b16] p-5 space-y-4">
+        {/* Service Status Card */}
+        <div className="rounded-2xl border border-[#e2ddd3] bg-white p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <Activity className="h-4 w-4 text-amber-400" />
-              <span>Infrastructure Stack</span>
-            </h3>
-            <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+            <h2 className="text-sm font-bold text-[#1c2420] flex items-center gap-2">
+              <Activity className="h-4 w-4 text-[#2d5a45]" />
+              <span>Core Services</span>
+            </h2>
+            <Link href="/admin/health" className="text-xs font-semibold text-[#2d5a45] hover:underline">
+              Details
+            </Link>
           </div>
 
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between p-2.5 rounded-xl border border-slate-800/80 bg-[#0a0f1d]">
+            <div className="flex items-center justify-between rounded-xl border border-[#e2ddd3] bg-[#faf9f6] px-3.5 py-2.5">
               <div className="flex items-center gap-2.5">
-                <Server className="h-4 w-4 text-blue-400" />
-                <div>
-                  <p className="text-xs font-bold text-white">Azure App Service</p>
-                  <p className="text-[10px] text-slate-500">FastAPI • Gunicorn Workers</p>
-                </div>
+                <Server className="h-4 w-4 text-[#2d5a45]" />
+                <span className="text-xs font-semibold text-[#1c2420]">FastAPI Backend</span>
               </div>
-              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/40 border border-emerald-500/20 px-2 py-0.5 rounded">
-                Operational
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between p-2.5 rounded-xl border border-slate-800/80 bg-[#0a0f1d]">
-              <div className="flex items-center gap-2.5">
-                <Database className="h-4 w-4 text-emerald-400" />
-                <div>
-                  <p className="text-xs font-bold text-white">Supabase PostgreSQL</p>
-                  <p className="text-[10px] text-slate-500">Row-Level Security Enabled</p>
-                </div>
-              </div>
-              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/40 border border-emerald-500/20 px-2 py-0.5 rounded">
-                Protected
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between p-2.5 rounded-xl border border-slate-800/80 bg-[#0a0f1d]">
-              <div className="flex items-center gap-2.5">
-                <Database className="h-4 w-4 text-green-400" />
-                <div>
-                  <p className="text-xs font-bold text-white">MongoDB Atlas Cluster</p>
-                  <p className="text-[10px] text-slate-500">Chat Transcripts & Exams</p>
-                </div>
-              </div>
-              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/40 border border-emerald-500/20 px-2 py-0.5 rounded">
-                Active
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between p-2.5 rounded-xl border border-slate-800/80 bg-[#0a0f1d]">
-              <div className="flex items-center gap-2.5">
-                <Cpu className="h-4 w-4 text-violet-400" />
-                <div>
-                  <p className="text-xs font-bold text-white">Gemini / Azure LLM</p>
-                  <p className="text-[10px] text-slate-500">Zero-500 Routing Fallback</p>
-                </div>
-              </div>
-              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/40 border border-emerald-500/20 px-2 py-0.5 rounded">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2d5a45]">
+                <CheckCircle2 className="h-3.5 w-3.5" />
                 Online
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-[#e2ddd3] bg-[#faf9f6] px-3.5 py-2.5">
+              <div className="flex items-center gap-2.5">
+                <Database className="h-4 w-4 text-[#2d5a45]" />
+                <span className="text-xs font-semibold text-[#1c2420]">Supabase Postgres</span>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2d5a45]">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Connected
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-[#e2ddd3] bg-[#faf9f6] px-3.5 py-2.5">
+              <div className="flex items-center gap-2.5">
+                <Shield className="h-4 w-4 text-[#8a6220]" />
+                <span className="text-xs font-semibold text-[#1c2420]">MongoDB Atlas</span>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2d5a45]">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Connected
               </span>
             </div>
           </div>
