@@ -68,7 +68,7 @@ export const Footer: React.FC<FooterProps> = ({
                   </button>
                 ) : (
                   <Link
-                    href={`/vault?unit=${encodeURIComponent(unit.code)}`}
+                    href={`/copilot?unit=${encodeURIComponent(unit.code)}`}
                     className={`${linkClass} no-underline`}
                   >
                     <span className="font-medium text-slate-700">{unit.code}</span>
@@ -84,19 +84,10 @@ export const Footer: React.FC<FooterProps> = ({
           <h2 className={headingClass}>Explore</h2>
           <ul className="space-y-3">
             <li>
-              {onOpenVault ? (
-                <button type="button" onClick={onOpenVault} className={linkClass}>
-                  <span className="inline-flex items-center gap-2">
-                    <BookOpen className="h-4 w-4" aria-hidden="true" />
-                    Knowledge vault
-                  </span>
-                </button>
-              ) : (
-                <Link href="/vault" className={`${linkClass} inline-flex items-center gap-2 no-underline`}>
-                  <BookOpen className="h-4 w-4" aria-hidden="true" />
-                  Knowledge vault
-                </Link>
-              )}
+              <Link href="/studios/exam-trends" className={`${linkClass} inline-flex items-center gap-2 no-underline`}>
+                <BookOpen className="h-4 w-4" aria-hidden="true" />
+                Past paper review
+              </Link>
             </li>
             <li>
               <Link href="/flashcards" className={`${linkClass} no-underline`}>
