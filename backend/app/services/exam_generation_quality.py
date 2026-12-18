@@ -16,12 +16,13 @@ def is_cat_assessment(exam_type: str) -> bool:
 def classify_assessment_document(document: Dict[str, Any]) -> Optional[str]:
     title = str(document.get("title") or "")
     category = str(document.get("category") or "").lower()
+    file_type = str(document.get("file_type") or "").lower()
 
     if _CAT_PATTERN.search(title):
         return "cat"
     if _NON_EXAM_PATTERN.search(title):
         return None
-    if category == "exam" or _EXAM_PATTERN.search(title):
+    if category == "exam" or file_type == "past_paper" or _EXAM_PATTERN.search(title):
         return "exam"
     return None
 
@@ -63,6 +64,10 @@ def extract_exam_question_texts(exam_data: Dict[str, Any]) -> List[str]:
 
 def _normalized_question(text: str) -> str:
     return " ".join(_TOKEN_PATTERN.findall(text.lower()))
+
+
+def _normalized_unit_code(unit_code: str) -> str:
+    return "".join(unit_code.split()).lower()
 
 
 def question_similarity(left: str, right: str) -> float:
@@ -114,7 +119,7 @@ def validate_exam_data(
         return ["The response must be a JSON object."]
 
     errors: List[str] = []
-    if str(exam_data.get("unit_code") or "").strip().lower() != expected_unit_code.strip().lower():
+    if _normalized_unit_code(str(exam_data.get("unit_code") or "")) != _normalized_unit_code(expected_unit_code):
         errors.append("The paper must use the requested unit code.")
 
     total_marks = exam_data.get("total_marks")

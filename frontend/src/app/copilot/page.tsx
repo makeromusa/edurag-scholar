@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, ChevronDown, CheckCircle2, UploadCloud, FolderOpen } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronDown, CheckCircle2, UploadCloud, FolderOpen, FileText } from "lucide-react";
 import { ChatView } from "@/components/ChatView";
 import { DocumentViewer, ActiveCitation } from "@/components/DocumentViewer";
 import { UploadModal } from "@/components/UploadModal";
@@ -112,6 +112,13 @@ function CopilotContent() {
 
         {/* Right Actions */}
         <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => setIsPipelinesOpen(true)}
+            className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-xs"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Solve Past Paper</span>
+          </button>
           <button
             onClick={() => setIsUploadOpen(true)}
             className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 transition shadow-xs"

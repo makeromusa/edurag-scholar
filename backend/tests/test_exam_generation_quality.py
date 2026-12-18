@@ -34,6 +34,22 @@ class ExamGenerationQualityTests(unittest.TestCase):
 
         self.assertEqual([(document["id"], kind) for document, kind in selected], [("final", "exam")])
 
+    def test_classifies_schema_past_paper_file_type_without_category(self):
+        documents = [
+            {"id": "past-paper", "title": "SCS 101 2024", "file_type": "past_paper"},
+            {"id": "cat", "title": "SCS 101 CAT I", "file_type": "past_paper"},
+            {"id": "notes", "title": "Lecture Notes", "file_type": "pdf"},
+        ]
+
+        selected = select_assessment_documents(documents, requested_cat=False)
+
+        self.assertEqual(
+            [(document["id"], kind) for document, kind in selected],
+            [("past-paper", "exam")],
+        )
+        self.assertEqual(classify_assessment_document(documents[1]), "cat")
+        self.assertIsNone(classify_assessment_document(documents[2]))
+
     def test_detects_near_duplicate_question_wording(self):
         self.assertGreaterEqual(
             question_similarity(
@@ -98,6 +114,27 @@ class ExamGenerationQualityTests(unittest.TestCase):
             "QUESTION ONE sub-question marks must add up to its total_marks.",
             validate_exam_data(exam_data, "HIS 101", include_answers=False),
         )
+
+    def test_accepts_unit_code_without_model_inserted_spaces(self):
+        exam_data = {
+            "unit_code": "SCS3207",
+            "time_allowed": "2 hours",
+            "instructions": "Answer all questions.",
+            "total_marks": 5,
+            "questions": [
+                {
+                    "question_number": "1",
+                    "total_marks": 5,
+                    "is_compulsory": True,
+                    "sub_questions": [
+                        {"text": "Explain a concept.", "marks": 5, "model_answer": "A complete answer."}
+                    ],
+                }
+            ],
+        }
+
+        self.assertEqual(validate_exam_data(exam_data, "SCS 3207", include_answers=True), [])
+        self.assertTrue(validate_exam_data(exam_data, "SCS 3208", include_answers=True))
 
 
 if __name__ == "__main__":
