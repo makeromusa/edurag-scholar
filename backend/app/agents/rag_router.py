@@ -138,7 +138,7 @@ class RagAgentRouter:
                         {"role": "user", "content": user_content}
                     ],
                     "temperature": 0.2,
-                    "timeout": 60.0
+                    "timeout": 25.0
                 }
                 if max_tokens:
                     kwargs["max_tokens"] = max_tokens
@@ -159,7 +159,7 @@ class RagAgentRouter:
                         {"role": "user", "content": user_prompt}
                     ],
                     "temperature": 0.2,
-                    "timeout": 60.0
+                    "timeout": 25.0
                 }
                 if max_tokens:
                     kwargs_oai["max_tokens"] = max_tokens
@@ -170,15 +170,13 @@ class RagAgentRouter:
             except Exception as e:
                 logger.warning(f"Direct OpenAI generation error ({e}), failing over to Gemini...")
 
-        if provider != "gpt" and self.has_gemini:
-            res = generate_gemini_content(system_instruction, user_prompt, image_base64=clean_b64)
-            if res and not res.startswith("⚠️"):
-                return res
-
-        if provider == "gpt" and self.has_gemini:
-            res = generate_gemini_content(system_instruction, user_prompt, image_base64=clean_b64)
-            if res and not res.startswith("⚠️"):
-                return res
+        if self.has_gemini:
+            try:
+                res = generate_gemini_content(system_instruction, user_prompt, image_base64=clean_b64)
+                if res and not res.startswith("⚠️"):
+                    return res
+            except Exception as e:
+                logger.warning(f"Gemini generation error ({e}), checking remaining fallbacks...")
 
         # Third-tier fallback: xAI Grok
         if self.xai_client:

@@ -122,7 +122,7 @@ async def chat_with_unit(
         ) from exc
 
     answer = result.get("answer")
-    if not isinstance(answer, str) or not answer.strip() or answer.startswith("⚠️ No LLM brain returned"):
+    if not isinstance(answer, str) or not answer.strip() or answer.startswith("⚠️"):
         logger.error("Academic chat provider returned no usable answer for unit %s", payload.unit_code)
         raise HTTPException(
             status_code=503,
