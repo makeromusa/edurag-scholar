@@ -57,7 +57,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="EduRAG Scholar API",
-    description="Autonomous University RAG & Web-Agent Scholar",
+    description="Course-aware study, document retrieval, and exam preparation API",
     version="1.0.0",
     lifespan=lifespan
 )
