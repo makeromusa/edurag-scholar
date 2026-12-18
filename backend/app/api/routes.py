@@ -420,7 +420,7 @@ def download_document(doc_id: str):
 def get_document_status(doc_id: str):
     """Checks the real-time processing and indexing status of an ingested document."""
     client = get_supabase_admin_client()
-    doc = client.table("documents").select("id, unit_code, title, page_count, is_processed, created_at").eq("id", doc_id).execute()
+    doc = client.table("documents").select("id, unit_code, title, page_count, is_processed, uploaded_at").eq("id", doc_id).execute()
     if not doc.data:
         raise HTTPException(status_code=404, detail="Document not found")
     chunks = client.table("document_chunks").select("id", count="exact").eq("document_id", doc_id).execute()
@@ -430,6 +430,7 @@ def get_document_status(doc_id: str):
         "unit_code": doc.data[0].get("unit_code"),
         "page_count": doc.data[0].get("page_count", 0),
         "is_processed": doc.data[0].get("is_processed", False),
+        "uploaded_at": doc.data[0].get("uploaded_at"),
         "chunks_indexed": chunks.count or 0
     }
 
@@ -979,7 +980,7 @@ async def generate_mock_exam(payload: MockExamGenerateRequest, authorization: Op
         unit_name = unit.get("name") or payload.unit_code
         lecturer = unit.get("lecturer") or "Course Lecturer"
 
-        docs_res = client.table("documents").select("id, title, category").eq("unit_code", payload.unit_code).execute()
+        docs_res = client.table("documents").select("id, title, file_type").eq("unit_code", payload.unit_code).execute()
         all_docs = docs_res.data or []
         is_cat = is_cat_assessment(exam_type)
         selected_assessment_docs = select_assessment_documents(all_docs, requested_cat=is_cat)
@@ -1244,6 +1245,7 @@ The paper must be complete, internally consistent, grounded in the notes, and ma
         )
 
     exam_data["unit_name"] = unit_name
+    exam_data["unit_code"] = payload.unit_code
     if not payload.include_answers:
         for question in exam_data.get("questions", []):
             for sub_question in question.get("sub_questions", []):
@@ -2032,7 +2034,7 @@ async def export_database_backup(request: Request):
     client = get_supabase_admin_client()
     try:
         units_res = client.table("units").select("*").execute()
-        docs_res = client.table("documents").select("id, unit_code, title, page_count, is_processed, storage_url, created_at").execute()
+        docs_res = client.table("documents").select("id, unit_code, title, page_count, is_processed, storage_url, uploaded_at").execute()
         slots_res = client.table("timetable_slots").select("*").execute()
         profiles_res = client.table("profiles").select("id, email, full_name, role, created_at").execute()
 

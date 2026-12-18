@@ -68,11 +68,11 @@ export default function AdminOverviewPage() {
   }, [session?.access_token]);
 
   return (
-    <div className="p-6 sm:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-8 space-y-6 max-w-7xl mx-auto">
       {/* Top Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">Executive Operations</h1>
             <span className="rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 text-[10px] font-bold text-amber-300 uppercase tracking-wider">
               Live Production
@@ -100,7 +100,7 @@ export default function AdminOverviewPage() {
       )}
 
       {/* Primary KPI Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Scholars */}
         <div className="rounded-2xl border border-slate-800/80 bg-[#070b16] p-4 sm:p-5 relative overflow-hidden group">
           <div className="flex items-center justify-between">

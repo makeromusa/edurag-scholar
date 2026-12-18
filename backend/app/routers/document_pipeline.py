@@ -12,6 +12,7 @@ from app.ingestion.embedder import embedding_service
 from app.core.native_client import generate_gemini_content
 from app.agents.rag_router import rag_router
 from app.core.pdf_renderer import render_html_template, convert_html_to_pdf
+from app.services.paper_answer_quality import parse_answer_items
 
 logger = logging.getLogger("edurag.document_pipeline")
 router = APIRouter(prefix="/api/v1/exams", tags=["Document Pipelines"])
@@ -164,38 +165,18 @@ Solve every question and sub-question completely. Return pure JSON array of obje
     try:
         logger.info("Solving revision paper via Dual-Engine Rag Router...")
         raw_res = await rag_router.generate_text(system_prompt, user_prompt, max_tokens=7000)
-        clean_res = raw_res.strip()
-        if clean_res.startswith("```json"): clean_res = clean_res[7:]
-        if clean_res.startswith("```"): clean_res = clean_res[3:]
-        if clean_res.endswith("```"): clean_res = clean_res[:-3]
-        clean_res = clean_res.strip()
-        parsed = json.loads(clean_res)
-        if isinstance(parsed, list):
-            qa_items = parsed
-        elif isinstance(parsed, dict):
-            qa_items = parsed.get("answers") or parsed.get("questions") or [parsed]
+        qa_items = parse_answer_items(raw_res, extracted_text)
     except Exception as e_primary:
-        logger.warning(f"Rag router solve failed ({e_primary}). Invoking Gemini direct fallback...")
+        logger.warning("Rag router solve failed validation (%s). Invoking Gemini direct fallback...", e_primary)
         try:
             gemini_res = generate_gemini_content(system_prompt, user_prompt)
-            clean_res = gemini_res.strip()
-            if clean_res.startswith("```json"): clean_res = clean_res[7:]
-            if clean_res.startswith("```"): clean_res = clean_res[3:]
-            if clean_res.endswith("```"): clean_res = clean_res[:-3]
-            parsed = json.loads(clean_res.strip())
-            if isinstance(parsed, list):
-                qa_items = parsed
-            elif isinstance(parsed, dict):
-                qa_items = parsed.get("answers") or [parsed]
+            qa_items = parse_answer_items(gemini_res, extracted_text)
         except Exception as e_gem:
-            logger.error(f"Gemini fallback failed: {e_gem}")
-
-    if not qa_items:
-        # Graceful fallback: construct question from extracted text if JSON parsing failed
-        qa_items = [{
-            "question": f"{unit_code} Solved Revision Paper",
-            "detailed_answer": clean_res if 'clean_res' in locals() and clean_res else "Detailed answers compiled according to prescribed syllabus."
-        }]
+            logger.exception("Gemini fallback failed validation: %s", e_gem)
+            raise HTTPException(
+                status_code=502,
+                detail="The answer service could not return complete answers tied to the uploaded questions. Please retry.",
+            ) from e_gem
 
     # Step 4: Render to Jinja2 HTML Template
     template_context = {

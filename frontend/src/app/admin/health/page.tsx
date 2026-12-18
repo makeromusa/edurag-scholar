@@ -51,12 +51,30 @@ export default function AdminHealthPage() {
     fetchHealth();
   }, [session?.access_token]);
 
+  const llmStatus = data?.checks?.azure_openai?.status;
+  const llmLabel =
+    llmStatus === "ok"
+      ? "Azure healthy"
+      : llmStatus === "fallback_configured"
+        ? "Fallback configured"
+        : llmStatus === "error"
+          ? "Unavailable"
+          : "Checking...";
+  const llmStatusClass =
+    llmStatus === "ok"
+      ? "text-emerald-400 bg-emerald-950/40 border-emerald-500/20"
+      : llmStatus === "fallback_configured"
+        ? "text-amber-400 bg-amber-950/40 border-amber-500/20"
+        : llmStatus === "error"
+          ? "text-rose-400 bg-rose-950/40 border-rose-500/20"
+          : "text-slate-400 bg-slate-900 border-slate-700";
+
   return (
-    <div className="p-6 sm:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-8 space-y-6 max-w-7xl mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">System Health & Telemetry</h1>
             <span
               className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider border ${
@@ -190,13 +208,19 @@ export default function AdminHealthPage() {
                 <p className="text-[10px] text-slate-400">Azure OpenAI Foundry + Gemini 1.5/2.0</p>
               </div>
             </div>
-            <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-400 bg-emerald-950/40 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              <span>Online</span>
+            <span className={`flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg border ${llmStatusClass}`}>
+              {llmStatus === "ok" ? (
+                <CheckCircle2 className="h-3.5 w-3.5" />
+              ) : llmStatus === "error" || llmStatus === "fallback_configured" ? (
+                <AlertTriangle className="h-3.5 w-3.5" />
+              ) : (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              )}
+              <span>{llmLabel}</span>
             </span>
           </div>
           <p className="text-xs text-slate-400">
-            Zero-500 automatic resilience routing: embedding fallbacks & prompt caching enabled.
+            Azure model response and configured fallback providers are probed on request.
           </p>
         </div>
       </div>

@@ -17,6 +17,8 @@ import {
   Loader2,
   Lock,
   Key,
+  Menu,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -34,10 +36,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const { user, isAdmin, isLoading, signOut } = useAuth();
   const [mounted, setMounted] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [pathname]);
 
   // Super admin fallback check by email
   const isSuperAdminEmail = user?.email === "makeromusa17@gmail.com";
@@ -85,8 +92,22 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="flex h-screen w-full bg-[#040711] text-slate-100 overflow-hidden font-sans">
+      {isMobileMenuOpen && (
+        <button
+          type="button"
+          aria-label="Close admin navigation"
+          className="fixed inset-0 z-40 bg-black/60 md:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
       {/* Dark Sidebar */}
-      <aside className="w-64 border-r border-slate-800/80 bg-[#060a16] flex flex-col shrink-0">
+      <aside
+        id="admin-navigation"
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 shrink-0 flex-col border-r border-slate-800/80 bg-[#060a16] transition-transform duration-200 md:relative md:inset-auto md:z-auto md:w-64 md:translate-x-0 md:transition-none ${
+          isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
         {/* Header / Brand */}
         <div className="h-16 px-5 border-b border-slate-800/80 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -98,6 +119,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <p className="text-[10px] text-amber-400/90 font-medium">Enterprise Central Command</p>
             </div>
           </div>
+          <button
+            type="button"
+            aria-label="Close admin navigation"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="rounded-lg border border-slate-700 p-2 text-slate-300 hover:bg-slate-800 md:hidden"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
 
         {/* Super Admin Badge */}
@@ -123,6 +152,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={() => setIsMobileMenuOpen(false)}
                 className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition group ${
                   isActive
                     ? "bg-gradient-to-r from-amber-500/20 to-amber-600/10 text-amber-300 border border-amber-500/30 shadow-sm"
@@ -157,6 +187,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="p-3 border-t border-slate-800/80 space-y-2">
           <Link
             href="/"
+            onClick={() => setIsMobileMenuOpen(false)}
             className="flex w-full items-center gap-2 rounded-xl border border-slate-800 bg-[#090d19] hover:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-300 transition"
           >
             <ArrowLeft className="h-3.5 w-3.5 text-blue-400" />
@@ -173,9 +204,24 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </aside>
 
       {/* Main Content Pane */}
-      <main className="flex-1 flex flex-col h-full overflow-hidden bg-[#040711]">
-        <div className="flex-1 overflow-y-auto">{children}</div>
-      </main>
+      <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[#040711]">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-800/80 bg-[#060a16] px-4 md:hidden">
+          <button
+            type="button"
+            aria-label="Open admin navigation"
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="admin-navigation"
+            onClick={() => setIsMobileMenuOpen(true)}
+            className="rounded-lg border border-slate-700 p-2 text-slate-300 hover:bg-slate-800"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+          <span className="text-xs font-bold uppercase tracking-wider text-white">EduRAG Admin</span>
+        </header>
+        <main className="min-h-0 min-w-0 flex-1 overflow-hidden">
+          <div className="h-full overflow-x-hidden overflow-y-auto">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }

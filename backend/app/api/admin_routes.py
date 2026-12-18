@@ -15,6 +15,7 @@ from app.core.mongodb import (
     get_mock_exams_collection,
     get_flashcards_collection,
 )
+from app.agents.rag_router import rag_router
 
 logger = logging.getLogger(__name__)
 admin_router = APIRouter(prefix="/admin", tags=["admin"])
@@ -474,7 +475,6 @@ async def admin_exams(limit: int = 30, authorization: str = Header(None)):
 @admin_router.get("/health")
 async def admin_health(authorization: str = Header(None)):
     await require_admin(authorization)
-    import httpx
     import asyncio
     checks = {}
 
@@ -492,36 +492,57 @@ async def admin_health(authorization: str = Header(None)):
     # 3. MongoDB Atlas Polyglot Store
     try:
         col = get_chat_transcripts_collection()
-        await asyncio.wait_for(col.count_documents({}), timeout=2.0)
+        await asyncio.wait_for(col.database.command("ping"), timeout=2.0)
         checks["mongodb"] = {"status": "ok"}
     except Exception as e:
         checks["mongodb"] = {
             "status": "degraded",
-            "detail": f"Network Access / Whitelist: {str(e)[:120]}"
+            "detail": type(e).__name__
         }
 
-    # 4. Multimodal AI Routers (Azure OpenAI / Gemini)
-    try:
-        from app.core.config import settings
-        if settings.AZURE_OPENAI_ENDPOINT:
-            async with httpx.AsyncClient(timeout=3) as client:
-                r = await client.get(
-                    settings.AZURE_OPENAI_ENDPOINT.split("/openai")[0] + "/",
-                    headers={"api-key": settings.AZURE_OPENAI_API_KEY}
-                )
-            checks["azure_openai"] = {"status": "reachable", "code": r.status_code}
-        elif settings.GEMINI_API_KEY:
-            checks["azure_openai"] = {"status": "ok", "note": "Gemini 1.5/2.0 API ready"}
-        else:
-            checks["azure_openai"] = {"status": "reachable", "note": "OpenAI ready"}
-    except Exception as e:
-        checks["azure_openai"] = {"status": "reachable", "note": "Direct fallback active"}
+    # 4. Multimodal AI Router
+    fallback_provider = (
+        "Gemini" if rag_router.has_gemini
+        else "OpenAI" if rag_router.openai_client
+        else "xAI" if rag_router.xai_client
+        else None
+    )
+    if rag_router.azure_client:
+        try:
+            response = await asyncio.wait_for(
+                asyncio.to_thread(
+                    rag_router.azure_client.chat.completions.create,
+                    model=rag_router.chat_model,
+                    messages=[{"role": "user", "content": "Reply with OK."}],
+                    max_tokens=2,
+                    timeout=8.0,
+                ),
+                timeout=10.0,
+            )
+            if not response.choices or not response.choices[0].message.content:
+                raise RuntimeError("Azure OpenAI returned an empty response.")
+            checks["azure_openai"] = {"status": "ok", "provider": "Azure OpenAI"}
+        except Exception as e:
+            checks["azure_openai"] = {
+                "status": "fallback_configured" if fallback_provider else "error",
+                "provider": fallback_provider,
+                "detail": type(e).__name__,
+            }
+    elif fallback_provider:
+        checks["azure_openai"] = {
+            "status": "fallback_configured",
+            "provider": fallback_provider,
+            "note": "Azure OpenAI is not configured.",
+        }
+    else:
+        checks["azure_openai"] = {"status": "error", "note": "No AI provider is configured."}
 
-    # Overall system health: Core systems (Backend + Supabase + AI Router) functional
+    # Overall health includes both persistence stores and at least one working AI provider.
     is_healthy = (
         checks.get("backend", {}).get("status") == "ok" and
         checks.get("supabase", {}).get("status") == "ok" and
-        checks.get("azure_openai", {}).get("status") in ("ok", "reachable")
+        checks.get("mongodb", {}).get("status") == "ok" and
+        checks.get("azure_openai", {}).get("status") == "ok"
     )
     overall = "healthy" if is_healthy else "degraded"
     return {"overall": overall, "checks": checks, "timestamp": datetime.now(timezone.utc).isoformat()}
