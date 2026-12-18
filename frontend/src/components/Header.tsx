@@ -136,7 +136,7 @@ export const Header: React.FC<HeaderProps> = ({
                     ? "bg-blue-600 text-white shadow-xs"
                     : "text-slate-400 hover:text-white"
                 }`}
-                title="Full width Chat Copilot"
+                title="Full width Study Chat"
               >
                 Chat
               </button>

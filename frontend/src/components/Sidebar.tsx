@@ -381,7 +381,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <div className="flex items-center gap-2">
                 <Shield className="h-4 w-4 text-amber-400" />
-                <span>Admin Command Portal</span>
+                <span>Admin Portal</span>
               </div>
               <span className="text-[10px] uppercase font-mono bg-slate-900/80 px-1.5 py-0.5 rounded text-amber-300 border border-amber-500/30">
                 Portal ↗

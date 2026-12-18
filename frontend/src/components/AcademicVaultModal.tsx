@@ -496,7 +496,7 @@ export const AcademicVaultModal: React.FC<AcademicVaultModalProps> = ({
                       <MessageSquare className="h-4 w-4" />
                     </div>
                     <div>
-                      <div className="text-xs font-bold text-blue-300">Ask Copilot About This</div>
+                      <div className="text-xs font-bold text-blue-300">Ask Study Chat</div>
                       <div className="text-[11px] text-slate-400 mt-0.5">Solve exercises, explain formulas, or extract exam topics</div>
                     </div>
                   </Link>
