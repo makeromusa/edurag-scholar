@@ -28,7 +28,7 @@ Practice-paper structure is informed by the selected unit and available assessme
 | API and services | Python, FastAPI, Pydantic, OpenAI SDK, SlowAPI |
 | Document processing and jobs | PyMuPDF, python-pptx, python-docx, Gemini vision OCR, APScheduler, SendGrid, ReportLab |
 | Retrieval and data | PostgreSQL, Supabase pgvector, Supabase Auth and Storage, MongoDB Atlas |
-| Models and search | Azure OpenAI, Google Gemini, optional xAI Grok, Tavily Search |
+| Models and search | Azure OpenAI, Google Gemini (`gemini-3.5-flash` with `gemini-flash-latest` fallback; `gemini-embedding-2` / `gemini-embedding-001` embeddings), optional xAI Grok, Tavily Search |
 | Study output and monitoring | React Markdown, KaTeX, Mermaid, edge-tts, optional Sentry |
 | Hosting and delivery | Vercel, Azure App Service, GitHub Actions |
 
@@ -109,6 +109,7 @@ MONGODB_URI=your-mongodb-connection-string
 AZURE_OPENAI_API_KEY=your-azure-openai-key
 AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com/
 GEMINI_API_KEY=your-gemini-key
+GEMINI_MODEL=gemini-3.5-flash
 TAVILY_API_KEY=your-tavily-key
 XAI_API_KEY=optional-xai-key
 ```

@@ -561,7 +561,9 @@ export const AssignmentStudioModal: React.FC<AssignmentStudioModalProps> = ({
                         className="rounded-xl border border-slate-800 bg-[#090d16] p-4 text-xs text-slate-300"
                       >
                         <span className="font-bold text-blue-400 block mb-1">Defense Probe #{idx + 1}:</span>
-                        <p className="leading-relaxed">{q}</p>
+                        <div className="leading-relaxed">
+                          <AcademicMarkdown content={q} variant="dark" />
+                        </div>
                       </div>
                     ))}
                   </div>

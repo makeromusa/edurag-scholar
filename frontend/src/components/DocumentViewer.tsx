@@ -8,6 +8,7 @@ import {
   FileText,
   ShieldCheck
 } from "lucide-react";
+import { AcademicMarkdown } from "./AcademicMarkdown";
 
 export interface ActiveCitation {
   type: "local_slide" | "web";
@@ -84,9 +85,11 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
             <FileText className="h-3 w-3 text-blue-600" />
             <span>Citation Excerpt</span>
           </div>
-          <p className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-700 max-h-64 overflow-y-auto">
-            {citation.content_preview || "Document text loaded and verified against vector embedding."}
-          </p>
+          <div className="text-xs leading-relaxed text-slate-700 max-h-64 overflow-y-auto">
+            <AcademicMarkdown
+              content={citation.content_preview || "Document text loaded and verified against vector embedding."}
+            />
+          </div>
         </div>
 
         {/* Footer */}

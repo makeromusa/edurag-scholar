@@ -22,7 +22,7 @@ export function normalizeMathAndMarkdown(raw: string): string {
   //    e.g. `$\frac{a}{b}$` or `$$x^2$$` or `T_{exec} = IC \times CPI`
   text = text.replace(/`(\$\$?[^`\n]+\$\$?)`/g, "$1");
   text = text.replace(
-    /`([^`\n]*\\(?:frac|times|div|cdot|sum|prod|int|sqrt|log|ln|approx|leq?|geq?|neq|rightarrow|Rightarrow|leftarrow|overline|underline|text|mathrm|mathbf|alpha|beta|gamma|delta|theta|lambda|mu|sigma|omega|infty)[^`\n]*)`/g,
+    /`([^`\n]*\\(?:frac|times|div|cdot|sum|prod|int|iint|iiint|oint|lim|partial|nabla|sqrt|log|ln|exp|sin|cos|tan|csc|sec|cot|arcsin|arccos|arctan|sinh|cosh|tanh|binom|approx|equiv|leq?|geq?|neq?|rightarrow|Rightarrow|leftarrow|leftrightarrow|to|mapsto|iff|implies|forall|exists|in|notin|subset|cup|cap|emptyset|overline|underline|text|mathrm|mathbf|mathbb|mathcal|left|right|alpha|beta|gamma|delta|theta|lambda|mu|sigma|omega|infty)[^`\n]*)`/g,
     (_m, inner: string) => `$${inner.trim()}$`
   );
 
@@ -33,7 +33,7 @@ export function normalizeMathAndMarkdown(raw: string): string {
 
   // 3b. Convert unescaped [ ... ] blocks that clearly contain LaTeX math (e.g. [ i = j \mod m ])
   text = text.replace(
-    /\[\s*([^\[\]\n]*?(?:\\(?:frac|mod|pmod|bmod|times|div|cdot|sum|prod|int|sqrt|log|ln|approx|leq?|geq?|neq|rightarrow|Rightarrow)|_\{[^}]+\}|\^\{[^}]+\})[^\[\]\n]*?)\s*\]/g,
+    /\[\s*([^\[\]\n]*?(?:\\(?:frac|mod|pmod|bmod|times|div|cdot|sum|prod|int|iint|oint|lim|partial|nabla|sqrt|log|ln|exp|sin|cos|tan|binom|mathbb|mathcal|left|right|approx|equiv|leq?|geq?|neq?|rightarrow|Rightarrow|to|infty)|_\{[^}]+\}|\^\{[^}]+\})[^\[\]\n]*?)\s*\]/g,
     (_m, expr: string) => `\n\n$$\n${expr.trim()}\n$$\n\n`
   );
 
@@ -44,7 +44,7 @@ export function normalizeMathAndMarkdown(raw: string): string {
 
   // 4b. Convert unescaped ( ... ) expressions containing LaTeX commands or braced sub/superscripts (e.g. (m = 2^{14}) or (i = j \mod m))
   text = text.replace(
-    /\(\s*([^()\n]*?(?:\\(?:frac|mod|pmod|bmod|times|div|cdot|sum|prod|int|sqrt|log|ln|approx|leq?|geq?|neq|rightarrow|Rightarrow)|_\{[^}]+\}|\^\{[^}]+\})[^()\n]*?)\s*\)/g,
+    /\(\s*([^()\n]*?(?:\\(?:frac|mod|pmod|bmod|times|div|cdot|sum|prod|int|iint|oint|lim|partial|nabla|sqrt|log|ln|exp|sin|cos|tan|binom|mathbb|mathcal|left|right|approx|equiv|leq?|geq?|neq?|rightarrow|Rightarrow|to|infty)|_\{[^}]+\}|\^\{[^}]+\})[^()\n]*?)\s*\)/g,
     (_m, expr: string) => `$${expr.trim()}$`
   );
 
@@ -81,8 +81,9 @@ export function normalizeMathAndMarkdown(raw: string): string {
   //    Supports 1 level of nested braces like \frac{T_{old}}{T_{new}} and avoids swallowing prose words.
   const segments = text.split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$|`[^`\n]+`)/g);
   const braced = "\\{(?:[^{}]|\\{[^{}]*\\})*\\}";
-  const latexCmd = `\\\\(?:frac${braced}${braced}|sqrt(?:\\[[^\\]]*\\])?${braced}|(?:overline|underline|text|mathrm|mathbf|hat|bar|vec)${braced}|(?:sum|prod|int)(?:_${braced}|\\^${braced})*|(?:log|ln)(?:_${braced}|_[A-Za-z0-9]+)?|mod|pmod|bmod|times|div|cdot|pm|mp|approx|equiv|leq?|geq?|neq|rightarrow|Rightarrow|leftarrow|leftrightarrow|alpha|beta|gamma|delta|epsilon|theta|lambda|mu|pi|rho|sigma|tau|phi|omega|infty|Delta|Sigma|Omega)`;
-  const subSup = `(?:_(?:${braced}|[A-Za-z0-9]+)|\\^(?:${braced}|[A-Za-z0-9]+))`;
+  const subOrSup = `(?:_(?:${braced}|[A-Za-z0-9]+)|\\^(?:${braced}|[A-Za-z0-9]+))`;
+  const latexCmd = `\\\\(?:frac${braced}${braced}|binom${braced}${braced}|sqrt(?:\\[[^\\]]*\\])?${braced}|(?:overline|underline|text|mathrm|mathbf|mathbb|mathcal|hat|bar|vec|dot|ddot|tilde)${braced}|(?:sum|prod|int|iint|iiint|oint|lim|limsup|liminf)${subOrSup}*|(?:log|ln|exp|sin|cos|tan|csc|sec|cot|arcsin|arccos|arctan|sinh|cosh|tanh|det)(?:_${braced}|_[A-Za-z0-9]+)?|partial|nabla|left|right|mod|pmod|bmod|times|div|cdot|pm|mp|approx|equiv|leq?|geq?|neq?|rightarrow|Rightarrow|leftarrow|leftrightarrow|to|mapsto|iff|implies|forall|exists|in|notin|subset|subseteq|cup|cap|emptyset|cdots|ldots|dots|alpha|beta|gamma|delta|epsilon|theta|lambda|mu|pi|rho|sigma|tau|phi|omega|infty|Delta|Sigma|Omega)`;
+  const subSup = subOrSup;
   const mathAtom = `(?:${latexCmd}|[A-Za-z0-9]+${subSup}+|\\b[A-Z]{1,5}\\b|\\b[a-z]\\b|[0-9]+(?:\\.[0-9]+)?)`;
   const mathTerm = `(?:${mathAtom}|\\([^()\\n]*${latexCmd}[^()\\n]*\\))`;
   const mathOp = `(?:=|\\+|-|\\*|/|${latexCmd})`;
@@ -128,14 +129,20 @@ export function normalizeMathAndMarkdown(raw: string): string {
   }
   text = segments.join("");
 
-  // 8. Clean up spaces inside inline math: $ x $ -> $x$
+  // 8. Clean up spaces and fix accidentally double-escaped LaTeX commands inside math delimiters
+  text = text.replace(/\$\$([\s\S]*?)\$\$/g, (_m, expr: string) => {
+    const fixed = expr.replace(/\\\\(?=[A-Za-z]+)/g, "\\").trim();
+    return fixed ? `$$\n${fixed}\n$$` : "";
+  });
+
   //    (remark-math requires no leading/trailing spaces inside single-$ delimiters)
   text = text.replace(/(?<!\$)\$(?!\$)([^\n$]+?)(?<!\$)\$(?!\$)/g, (_m, expr: string) => {
-    const trimmed = expr.trim();
+    const fixed = expr.replace(/\\\\(?=[A-Za-z]+)/g, "\\");
+    const trimmed = fixed.trim();
     if (!trimmed) return "";
     // Avoid turning currency like "$50 and $100" into math if it starts with a digit and has spaces/words
     if (/^\d[\d,.]*\s+[a-zA-Z]/.test(trimmed)) {
-      return `$${expr}$`;
+      return `$${fixed}$`;
     }
     return `$${trimmed}$`;
   });

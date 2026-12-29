@@ -1605,9 +1605,11 @@ export const ProfessorLectureStudio: React.FC<ProfessorStudioProps> = ({
                     {/* Q&A Thread */}
                     {officeHoursList.map((item, idx) => (
                       <div key={idx} className="space-y-2 rounded-xl border border-indigo-500/20 bg-indigo-950/15 p-4">
-                        <div className="flex items-center gap-2 text-xs font-bold text-white">
-                          <span className="rounded bg-indigo-600 px-1.5 py-0.5 text-[10px]">Student</span>
-                          <span>{item.question}</span>
+                        <div className="flex items-start gap-2 text-xs font-bold text-white">
+                          <span className="rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] shrink-0 mt-0.5">Student</span>
+                          <div className="flex-1">
+                            <AcademicMarkdown content={item.question} variant="dark" />
+                          </div>
                         </div>
                         <div className="text-xs text-slate-300 leading-relaxed border-l-2 border-indigo-400 pl-3">
                           <AcademicMarkdown content={item.answer} variant="dark" />

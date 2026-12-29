@@ -378,9 +378,9 @@ export const RevisionQAModal: React.FC<RevisionQAModalProps> = ({
                     <span className="block text-[10px] font-bold uppercase tracking-wider text-blue-400 mb-1">
                       Question Fed by Student:
                     </span>
-                    <p className="text-xs sm:text-sm font-semibold text-white leading-relaxed">
-                      {qaResult.question}
-                    </p>
+                    <div className="text-xs sm:text-sm font-semibold text-white leading-relaxed">
+                      <AcademicMarkdown content={qaResult.question} variant="dark" />
+                    </div>
                   </div>
 
                   {/* Comprehensive Model Answer */}

@@ -476,8 +476,11 @@ export const PastPaperModal: React.FC<PastPaperModalProps> = ({
                       </h4>
                       <ul className="space-y-1.5 text-xs text-slate-300">
                         {paperSolution.marking_rubric.map((r, i) => (
-                          <li key={i}>
-                            <strong className="text-emerald-300">{r.marks}:</strong> {r.criterion}
+                          <li key={i} className="flex items-start gap-1.5">
+                            <strong className="text-emerald-300 shrink-0">{r.marks}:</strong>
+                            <div className="flex-1">
+                              <AcademicMarkdown content={r.criterion} variant="dark" />
+                            </div>
                           </li>
                         ))}
                       </ul>
