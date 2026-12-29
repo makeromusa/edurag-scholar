@@ -33,6 +33,19 @@ def sanitize_untrusted_input(text: Optional[str]) -> str:
     return sanitized
 
 
+def _build_openai_user_content(user_prompt: str, clean_b64: Optional[str]) -> Any:
+    """Builds text-only or multimodal user content payload for OpenAI-compatible clients."""
+    if not clean_b64:
+        return user_prompt
+    return [
+        {"type": "text", "text": user_prompt},
+        {
+            "type": "image_url",
+            "image_url": {"url": f"data:image/jpeg;base64,{clean_b64}"},
+        },
+    ]
+
+
 class RagAgentRouter:
     def __init__(self):
         # Dual-Engine Architecture: Azure OpenAI + Direct OpenAI + Gemini
@@ -120,17 +133,7 @@ class RagAgentRouter:
 
         if self.azure_client:
             try:
-                if clean_b64:
-                    user_content: Any = [
-                        {"type": "text", "text": user_prompt},
-                        {
-                            "type": "image_url",
-                            "image_url": {"url": f"data:image/jpeg;base64,{clean_b64}"}
-                        }
-                    ]
-                else:
-                    user_content = user_prompt
-
+                user_content = _build_openai_user_content(user_prompt, clean_b64)
                 kwargs: Dict[str, Any] = {
                     "model": self.chat_model,
                     "messages": [
@@ -152,11 +155,12 @@ class RagAgentRouter:
 
         if self.openai_client:
             try:
+                user_content = _build_openai_user_content(user_prompt, clean_b64)
                 kwargs_oai: Dict[str, Any] = {
                     "model": "gpt-4o-mini",
                     "messages": [
                         {"role": "system", "content": system_instruction},
-                        {"role": "user", "content": user_prompt}
+                        {"role": "user", "content": user_content}
                     ],
                     "temperature": 0.2,
                     "timeout": 25.0
@@ -213,11 +217,12 @@ class RagAgentRouter:
         unit_code: str,
         query: str,
         deep_search: bool = False,
-        similarity_threshold: float = 0.68,
+        similarity_threshold: float = 0.58,
         top_k: int = 6,
         image_base64: Optional[str] = None,
         attached_document_text: Optional[str] = None,
-        attached_file_name: Optional[str] = None
+        attached_file_name: Optional[str] = None,
+        conversation_history: Optional[List[Dict[str, str]]] = None,
     ) -> Dict[str, Any]:
         """
         Executes unit-isolated RAG retrieval with multimodal image & attached document support.
@@ -284,7 +289,8 @@ class RagAgentRouter:
             web_results=web_results,
             attached_document_text=attached_document_text,
             attached_file_name=attached_file_name,
-            has_image=bool(image_base64)
+            has_image=bool(image_base64),
+            conversation_history=conversation_history,
         )
 
         # 4. Generate LLM Response (Multimodal Vision + Text)
@@ -329,7 +335,8 @@ class RagAgentRouter:
         web_results: List[Dict[str, Any]],
         attached_document_text: Optional[str] = None,
         attached_file_name: Optional[str] = None,
-        has_image: bool = False
+        has_image: bool = False,
+        conversation_history: Optional[List[Dict[str, str]]] = None,
     ):
         system_instruction = f"""You are the EduRAG Academic AI Copilot for course unit [{unit_code}].
 Your role is to help university students master this syllabus, ace CATs, and pass final exams.
@@ -361,10 +368,11 @@ STRICT GROUNDING & CITATION RULES:
    - If an educational illustration or concept art is requested, output a clean markdown image:
      `![Educational Illustration](https://image.pollinations.ai/prompt/<URL_ENCODED_ACADEMIC_PROMPT>?width=1024&height=600&nologo=true)`
    - Practical Trade-offs or Common University Exam Pitfalls.
-6. STRICT ZERO-HALLUCINATION POLICY:
-   - Ground all answers strictly and exclusively on the indexed course materials, lecture slides, and attached documents for course [{unit_code}].
-   - If a concept is not present in the indexed curriculum materials for [{unit_code}], state explicitly:
-     "This concept is not present in the indexed materials for [{unit_code}]."
+6. FLEXIBLE GROUNDING & ZERO-FABRICATION POLICY:
+   - Always prioritize `<lecturer_course_notes>`, `<attached_student_document>`, and `<verified_academic_web_sources>` when they cover the question, and cite only sources actually present in `<retrieved_academic_context>`. Never invent or guess citations.
+   - If the student asks a valid academic question, follow-up clarification, worked example, or prerequisite concept that is NOT covered in the retrieved notes or web sources, DO NOT refuse to answer. Provide a clear, accurate, step-by-step academic explanation using sound domain knowledge, and include a brief note:
+     `Note: Not found in your uploaded [{unit_code}] slides — answered using general academic knowledge.`
+   - Use `<recent_conversation_history>` (when present) to resolve follow-up pronouns and build naturally on prior steps without repeating everything from scratch.
 """
         context_blocks = []
 
@@ -405,11 +413,23 @@ STRICT GROUNDING & CITATION RULES:
 
         context_text = "\n".join(context_blocks) if context_blocks else "No local materials or web sources matched this query."
 
+        history_lines: List[str] = []
+        for turn in (conversation_history or [])[-6:]:
+            q_prev = sanitize_untrusted_input(turn.get("query", ""))[:600]
+            a_prev = sanitize_untrusted_input(turn.get("answer", ""))[:1000]
+            if q_prev or a_prev:
+                history_lines.append(f"Student: {q_prev}\nAssistant: {a_prev}")
+        history_block = (
+            "<recent_conversation_history>\n" + "\n---\n".join(history_lines) + "\n</recent_conversation_history>\n\n"
+            if history_lines
+            else ""
+        )
+
         user_content = f"""<retrieved_academic_context>
 {context_text}
 </retrieved_academic_context>
 
-<student_query>
+{history_block}<student_query>
 {sanitize_untrusted_input(query)}
 </student_query>
 """

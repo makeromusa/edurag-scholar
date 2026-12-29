@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import io
 import logging
@@ -24,7 +25,7 @@ class ChatRequest(BaseModel):
     query: str
     session_id: Optional[str] = None
     deep_search: bool = False
-    similarity_threshold: float = 0.68
+    similarity_threshold: float = 0.58
     image_base64: Optional[str] = None
     attached_file_base64: Optional[str] = None
     attached_file_name: Optional[str] = None
@@ -104,6 +105,27 @@ async def chat_with_unit(
         payload.image_base64,
     )
 
+    conversation_history = []
+    if payload.session_id:
+        try:
+            col = get_chat_transcripts_collection()
+            cursor = (
+                col.find(
+                    {
+                        "session_id": payload.session_id,
+                        "user_id": user["id"],
+                        "unit_code": payload.unit_code,
+                    },
+                    {"query": 1, "answer": 1, "_id": 0},
+                )
+                .sort("created_at", -1)
+                .limit(6)
+            )
+            recent_turns = await asyncio.wait_for(cursor.to_list(length=6), timeout=2.0)
+            conversation_history = list(reversed(recent_turns))
+        except Exception as hist_exc:
+            logger.debug("Skipping chat history lookup for session %s: %s", payload.session_id, hist_exc)
+
     try:
         result = await rag_router.execute_query(
             unit_code=payload.unit_code,
@@ -113,6 +135,7 @@ async def chat_with_unit(
             image_base64=image_b64,
             attached_document_text=attached_document_text,
             attached_file_name=payload.attached_file_name,
+            conversation_history=conversation_history,
         )
     except Exception as exc:
         logger.exception("Academic chat request failed for unit %s: %s", payload.unit_code, exc)

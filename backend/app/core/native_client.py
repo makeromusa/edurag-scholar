@@ -16,7 +16,8 @@ def generate_gemini_content(
     system_instruction: str,
     user_prompt: str,
     image_base64: Optional[str] = None,
-    mime_type: str = "image/jpeg"
+    mime_type: str = "image/jpeg",
+    temperature: float = 0.2,
 ) -> str:
     """
     Executes a Gemini generation call with optional multimodal image support.
@@ -47,7 +48,8 @@ def generate_gemini_content(
 
             payload = {
                 "system_instruction": {"parts": [{"text": system_instruction}]},
-                "contents": [{"parts": parts}]
+                "contents": [{"parts": parts}],
+                "generationConfig": {"temperature": temperature},
             }
             r = requests.post(url, json=payload, timeout=40)
             data = r.json()
